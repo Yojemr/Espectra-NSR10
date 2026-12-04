@@ -4,13 +4,109 @@
     P = globalThis.EspectraProject,
     V = globalThis.EspectraView,
     fmt = V.fmt;
-  let project = P.santaMarta(),
+  const topic = document.body.dataset.topic,
+    loadsPage = topic === 'cargas',
+    concretePage = topic === 'concreto',
+    responsePage = topic === 'sismo';
+  const movedSections = new Map([
+    ['#cargas-proyecto', 'cargas.html'],
+    ['#desglose-gravitacional', 'cargas.html'],
+    ['#combinaciones-columna', 'cargas.html'],
+    ['#fuerzas-sismicas', 'respuesta-sismica.html'],
+  ]);
+  function redirectMovedSection() {
+    const page = concretePage && movedSections.get(location.hash);
+    if (!page) return false;
+    location.replace(page + location.search + location.hash);
+    return true;
+  }
+  if (redirectMovedSection()) return;
+  const sessionKey = 'espectra.building.active.v1';
+  function sessionProject() {
+    try {
+      const saved = sessionStorage.getItem(sessionKey);
+      if (!saved) return null;
+      const p = P.validate(JSON.parse(saved));
+      const g = P.geometry(p);
+      return p.selectedFloor <= p.floors && g.nodes.some((n) => n.id === p.selectedColumn)
+        ? p
+        : null;
+    } catch {
+      return null;
+    }
+  }
+  function saveSessionProject() {
+    try {
+      sessionStorage.setItem(sessionKey, JSON.stringify(project));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  const restored = sessionProject();
+  let project = restored || P.santaMarta(),
     result = null,
     worker = null,
     request = 0,
     plan = false,
     page = 0;
+  const linkedSite = new URLSearchParams(window.location.search);
+  const linkedCity = NSR_CATALOG.records.find((city) => city.code === linkedSite.get('site'));
+  const linkedSoil = linkedSite.get('soil');
+  const linkedGroup = linkedSite.get('group');
+  if (
+    linkedCity &&
+    ['A', 'B', 'C', 'D', 'E'].includes(linkedSoil) &&
+    ['I', 'II', 'III', 'IV'].includes(linkedGroup)
+  ) {
+    if (!restored) project.name = 'Pórtico de referencia · ' + linkedCity.name;
+    project.site = {
+      code: linkedCity.code,
+      aa: linkedCity.aa,
+      av: linkedCity.av,
+      soil: linkedSoil,
+      group: linkedGroup,
+    };
+  }
   const controls = new Map();
+  let jointEditAt = null;
+  const jointDES = concretePage
+    ? EspectraJointDESView.mount($('nudo-des'), (entry, remove) =>
+        saveDesignRecord('jointDES', P.jointKey, entry, remove),
+      )
+    : null;
+  const jointDMO = concretePage
+    ? EspectraJointDMOView.mount($('nudo-dmo'), (entry, remove) =>
+        saveDesignRecord('jointDMO', P.jointKey, entry, remove),
+      )
+    : null;
+  const splice = concretePage
+    ? EspectraBeamSpliceView.mount($('empalmes-vigas'), (entry, remove) =>
+        saveDesignRecord('beamSplices', P.beamSpliceKey, entry, remove),
+      )
+    : null;
+  const columnSplice = concretePage
+    ? EspectraColumnSpliceView.mount($('empalmes-columnas'), (entry, remove) =>
+        saveDesignRecord('columnSplices', P.columnSpliceKey, entry, remove),
+      )
+    : null;
+  const anchorage = concretePage
+    ? EspectraBeamAnchorageView.mount($('anclaje-vigas'), {
+        save: (entry, remove) => saveDesignRecord('beamAnchorages', P.beamFaceKey, entry, remove),
+        openFace: (beam, node) => beamFlexure.selectFace(beam, node),
+        onFace: splice.setFace,
+      })
+    : null;
+  const beamFlexure = concretePage
+    ? EspectraBeamFlexureView.mount(
+        $('flexion-vigas'),
+        EspectraBeamShearView.mount($('cortante-vigas')),
+        EspectraBeamFacesView.mount($('caras-viga'), {
+          updateFace: updateBeamFace,
+          openJoint: openBeamJoint,
+        }),
+      )
+    : null;
   let viewerModule = null,
     buildingViewer = null,
     columnViewer = null,
@@ -259,9 +355,23 @@
     return input;
   }
   for (const [i, [title, help, fields]] of groups.entries()) {
+    const loadsGroup = title === 'Cargas y vigas';
+    if (loadsPage !== loadsGroup || (responsePage && title !== 'Proyecto y sitio')) continue;
     const details = el('details');
-    details.open = i < 2;
+    details.open = loadsGroup || i < 2;
     details.append(el('summary', title), el('p', help, 'building-help'));
+    if (loadsGroup) {
+      for (const [hash, label] of [
+        ['#desglose-gravitacional', 'Ver desglose por piso'],
+        ['#cargas-vigas', 'Ver áreas aferentes y cargas de vigas'],
+        ['#cargas-muertas', 'Componer carga muerta superficial'],
+        ['#cargas-vivas', 'Consultar mínimo por ocupación'],
+      ]) {
+        const link = el('a', label, 'gravity-link');
+        link.href = hash;
+        details.append(link);
+      }
+    }
     if (title === 'Materiales y rigidez')
       details.append(el('p', 'Ec = 4700√f′c (MPa)', 'result-formula'));
     if (title === 'Disipación e irregularidades')
@@ -272,26 +382,101 @@
     $('building-form').append(details);
   }
   // Joint values share the same validated project schema as the main form.
-  for (const axis of ['x', 'y']) {
-    const fs = el('fieldset');
-    fs.append(el('legend', `Dirección ${axis.toUpperCase()} · Mnb (kN·m)`));
-    const grid = el('div', undefined, 'building-field-grid');
-    for (const [key, name] of [
-      ['leftPositive', 'Izquierda +'],
-      ['leftNegative', 'Izquierda −'],
-      ['rightPositive', 'Derecha +'],
-      ['rightNegative', 'Derecha −'],
-    ])
-      field(`joints.${axis}.${key}`, name, 'number', grid);
-    fs.append(grid);
-    $('joint-inputs').append(fs);
+  if (concretePage)
+    for (const axis of ['x', 'y']) {
+      const fs = el('fieldset');
+      fs.append(el('legend', `Dirección ${axis.toUpperCase()} · Mnb (kN·m)`));
+      const grid = el('div', undefined, 'building-field-grid');
+      for (const [key, name] of [
+        ['leftPositive', 'Izquierda +'],
+        ['leftNegative', 'Izquierda −'],
+        ['rightPositive', 'Derecha +'],
+        ['rightNegative', 'Derecha −'],
+      ])
+        field(`joints.${axis}.${key}`, name, 'number', grid);
+      fs.append(grid);
+      $('joint-inputs').append(fs);
+    }
+  if (concretePage)
+    field(
+      'joints.source',
+      'Fuente de las capacidades nominales de viga',
+      'text',
+      $('joint-inputs'),
+    );
+  const refreshLiveReference = loadsPage ? liveLoadReference(controls.get('live')) : null;
+  const resetDeadLoads = loadsPage
+    ? EspectraDeadLoads.mount($('cargas-muertas'), {
+        format: fmt,
+        limit: P.DEAD_LOAD_MAX,
+        adopt: (total) => {
+          const input = controls.get('dead');
+          showPreciseInput(input, total);
+          dirty();
+          input.focus();
+        },
+      })
+    : null;
+  function liveLoadReference(input) {
+    const select = $('live-occupancy'),
+      apply = $('live-apply'),
+      comparison = $('live-comparison'),
+      minimums = [];
+    for (const [category, entries] of NSR_LIVE_LOADS) {
+      const group = el('optgroup');
+      group.label = category;
+      for (const [use, minimum] of entries) {
+        const option = el('option', use);
+        option.value = minimums.length;
+        minimums.push(minimum);
+        group.append(option);
+      }
+      select.append(group);
+    }
+    function update() {
+      const minimum = minimums[select.value],
+        entered = input.valueAsNumber,
+        hasChoice = minimum !== undefined,
+        hasInput = Number.isFinite(entered);
+      $('live-minimum').textContent = hasChoice ? `${fmt(minimum, 1)} kN/m²` : '—';
+      $('live-entered').textContent = hasInput ? `${input.value.replace('.', ',')} kN/m²` : '—';
+      apply.disabled = !hasChoice || entered === minimum;
+      comparison.dataset.below = String(hasChoice && hasInput && entered < minimum);
+      comparison.textContent =
+        hasChoice && hasInput
+          ? entered < minimum
+            ? 'La L ingresada está por debajo del mínimo de este uso.'
+            : entered === minimum
+              ? 'La L ingresada coincide con el mínimo de este uso.'
+              : 'La L ingresada supera el mínimo de este uso.'
+          : '';
+    }
+    select.addEventListener('change', update);
+    input.addEventListener('input', update);
+    apply.addEventListener('click', () => {
+      input.value = String(minimums[select.value]);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+    });
+    return update;
   }
-  field('joints.source', 'Fuente de las capacidades nominales de viga', 'text', $('joint-inputs'));
+  function showPreciseInput(input, value) {
+    input.value = String(Number(value.toFixed(6)));
+    input.dataset.preciseValue = String(value);
+    input.title = `Valor completo: ${value.toString().replace('.', ',')}`;
+  }
   function put(p) {
+    jointEditAt = null;
+    beamFlexure?.clear();
+    jointDES?.clear();
+    jointDMO?.clear();
+    anchorage?.clear();
     for (const [path, input] of controls) {
       const value = get(p, path),
         kind = input.dataset.kind;
       if (kind === 'checkbox') input.checked = value;
+      else if (loadsPage && (path === 'dead' || path === 'slabEquivalent'))
+        showPreciseInput(input, value);
       else
         input.value =
           kind === 'coords'
@@ -303,12 +488,15 @@
                 : value;
     }
     project = structuredClone(p);
-    selectors(p);
+    refreshLiveReference?.();
+    resetDeadLoads?.();
+    if (!responsePage) selectors(p);
     drawModel();
   }
   function read() {
     const p = structuredClone(project);
     for (const [path, input] of controls) {
+      if (path.startsWith('joints.') && !jointEditAt) continue;
       const text = input.value.trim(),
         kind = input.dataset.kind;
       let value;
@@ -324,15 +512,23 @@
               return parts.map((a) => Number(a) - 1);
             })
           : [];
-      else value = !text ? (path.startsWith('joints.') ? null : NaN) : Number(text);
+      else
+        value = !text
+          ? path.startsWith('joints.')
+            ? null
+            : NaN
+          : Number(input.dataset.preciseValue ?? text);
       set(p, path, value);
     }
+    if (jointEditAt) p.joints.at = jointEditAt;
     const city = NSR_CATALOG.records.find((v) => v.code === p.site.code);
     if (!city) throw new Error('Selecciona un municipio del catálogo.');
     p.site.aa = city.aa;
     p.site.av = city.av;
-    p.selectedColumn = Number($('column-select').value);
-    p.selectedFloor = Number($('floor-select').value);
+    if (!responsePage) {
+      p.selectedColumn = Number($('column-select').value);
+      p.selectedFloor = Number($('floor-select').value);
+    }
     const valid = P.validate(p),
       g = P.geometry(valid);
     if (!g.nodes.some((v) => v.id === valid.selectedColumn))
@@ -372,21 +568,70 @@
     }
     $('calculate').disabled = false;
     $('calculated-results').classList.add('stale-results');
-    $('export-cases').disabled = true;
+    if (loadsPage) $('export-cases').disabled = true;
     status(
-      'Hay cambios sin calcular. El modelo y los resultados corresponden al último cálculo; pulsa Calcular edificio para actualizarlos.',
+      `Hay cambios sin calcular. Los resultados corresponden al último cálculo. Pulsa ${$('calculate').textContent} para actualizarlos.`,
       true,
     );
   }
+  let loadPickerGeometry = '';
+  function drawLoadPicker(p, geometry) {
+    const plan = $('load-plan'),
+      elevation = $('load-elevation');
+    const key = JSON.stringify([p.x, p.y, p.omitted, p.floors]);
+    if (key !== loadPickerGeometry) {
+      loadPickerGeometry = key;
+      V.columnPicker(plan, p, geometry);
+      elevation.replaceChildren(
+        ...Array.from({ length: p.floors }, (_, index) => {
+          const floor = p.floors - index;
+          const button = el('button', undefined, 'load-storey');
+          const frame = el('span', undefined, 'load-storey-frame');
+          button.type = 'button';
+          button.dataset.floor = String(floor);
+          frame.setAttribute('aria-hidden', 'true');
+          button.append(frame, el('span', `Piso ${floor}`));
+          return button;
+        }),
+      );
+    }
+    for (const button of plan.querySelectorAll('[data-column]'))
+      button.setAttribute(
+        'aria-pressed',
+        String(Number(button.dataset.column) === p.selectedColumn),
+      );
+    for (const button of elevation.children)
+      button.setAttribute('aria-pressed', String(Number(button.dataset.floor) === p.selectedFloor));
+    const selected = elevation.querySelector('[aria-pressed="true"]');
+    $('load-elevation-hint').hidden = elevation.scrollHeight <= elevation.clientHeight;
+    if (selected.offsetTop < elevation.scrollTop) elevation.scrollTop = selected.offsetTop;
+    else if (
+      selected.offsetTop + selected.offsetHeight >
+      elevation.scrollTop + elevation.clientHeight
+    )
+      elevation.scrollTop = selected.offsetTop + selected.offsetHeight - elevation.clientHeight;
+    const column = geometry.nodes.find((node) => node.id === p.selectedColumn);
+    $('load-selection').textContent = `Columna ${column.label} · Piso ${p.selectedFloor}`;
+  }
   function drawModel() {
     const g = P.geometry(project);
-    V.model($('building-model'), project, g, plan);
-    building3D();
+    if (concretePage) {
+      V.model($('building-model'), project, g, plan);
+      building3D();
+    }
     const city = NSR_CATALOG.records.find((v) => v.code === project.site.code);
+    if (loadsPage) {
+      $('load-project-name').textContent = project.name;
+      drawLoadPicker(project, g);
+    }
     $('model-caption').textContent =
-      `${city.name} · Aa ${project.site.aa} · Av ${project.site.av} · ${g.nodes.length} columnas/piso · ${g.beams.length} vigas/piso · ${fmt(g.area, 2)} m²/piso`;
-    $('site-spectrum').href =
-      `index.html?site=${project.site.code}&soil=${project.site.soil}&group=${project.site.group}`;
+      `${city.name} · Aa ${fmt(project.site.aa, 2)} · Av ${fmt(project.site.av, 2)} · ${g.nodes.length} columnas/piso · ${g.beams.length} vigas/piso · ${fmt(g.area, 2)} m²/piso`;
+    const site = new URLSearchParams({
+      site: project.site.code,
+      soil: project.site.soil,
+      group: project.site.group,
+    });
+    $('site-spectrum').href = 'espectros.html?' + site;
   }
   function error(e) {
     $('building-error').hidden = false;
@@ -394,36 +639,74 @@
     status('No se pudo completar el cálculo. Revisa los datos.', true);
     $('calculate').disabled = false;
   }
+  function updateBeamFace(record, remove) {
+    if (!result || $('calculated-results').classList.contains('stale-results'))
+      throw new Error('Actualiza el cálculo del edificio para editar esta cara.');
+    const key = P.beamFaceKey(record);
+    const faces = project.beamFaces.filter((entry) => P.beamFaceKey(entry) !== key);
+    const next = P.validate({ ...project, beamFaces: remove ? faces : [...faces, record] });
+    project.beamFaces = next.beamFaces;
+    if (location.hash === '#caras-viga') pendingResultAnchor = location.hash;
+    calculate();
+  }
+  function saveDesignRecord(kind, keyFor, record, remove) {
+    if (!result || $('calculated-results').classList.contains('stale-results'))
+      throw new Error('Actualiza el cálculo del edificio para guardar la comprobación.');
+    const key = keyFor(record);
+    const entries = project[kind].filter((entry) => keyFor(entry) !== key);
+    const next = P.validate({ ...project, [kind]: remove ? entries : [...entries, record] });
+    project[kind] = next[kind];
+    result.project[kind] = next[kind];
+    return saveSessionProject();
+  }
+  function openBeamJoint(key) {
+    const node = result?.geometry.nodes.find((entry) => entry.key === key);
+    const select = $('column-select');
+    if (!node || Number(select.value) === node.id) return;
+    select.value = String(node.id);
+    pendingResultAnchor = '#nudo';
+    calculate();
+  }
   function calculate() {
     $('building-error').hidden = true;
     let p;
     try {
-      // Keep a valid selection when the edited geometry removes a former column or story.
-      const floor = $('floor-select').value,
-        column = $('column-select').value;
-      if (Number(controls.get('floors').value) < Number(floor)) $('floor-select').value = '1';
+      const floor = $('floor-select'),
+        previousFloor = floor?.value;
+      if (concretePage && Number(controls.get('floors').value) < Number(previousFloor))
+        floor.value = '1';
       try {
         p = read();
       } catch (e) {
-        $('floor-select').value = floor;
-        $('column-select').value = column;
+        if (floor) floor.value = previousFloor;
         throw e;
       }
       project = p;
-      selectors(p);
+      jointEditAt = null;
+      if (!responsePage) selectors(p);
       drawModel();
     } catch (e) {
+      if (loadsPage) {
+        $('column-select').value = project.selectedColumn;
+        $('floor-select').value = project.selectedFloor;
+      }
       error(e);
       return;
     }
     const id = ++request;
     if (worker) worker.terminate();
     $('calculate').disabled = true;
-    $('export-cases').disabled = true;
+    if (loadsPage) $('export-cases').disabled = true;
     $('calculated-results').hidden = true;
-    status('Calculando el pórtico, las combinaciones y la superficie biaxial…');
+    status(
+      loadsPage
+        ? 'Calculando cargas y combinaciones…'
+        : responsePage
+          ? 'Calculando fuerzas y derivas…'
+          : 'Calculando el pórtico y la resistencia de la sección…',
+    );
     try {
-      worker = new Worker('assets/structure-worker.js?v=0.5.1');
+      worker = new Worker('assets/structure-worker.js?v=0.6.0');
       worker.onmessage = (event) => {
         if (event.data.id !== request) return;
         worker.terminate();
@@ -436,8 +719,11 @@
         result = event.data.result;
         page = 0;
         render();
+        const shared = saveSessionProject();
+        if (pendingResultAnchor && location.hash === pendingResultAnchor) moveToSection();
+        pendingResultAnchor = '';
         status(
-          `Cálculo actualizado · ${result.regimes.DMO.cases.length * 2} filas DMO/DES · equilibrio gravitacional verificado.`,
+          `Cálculo actualizado · ${responsePage ? `${p.floors} niveles · direcciones X e Y` : `${result.regimes.DMO.cases.length * 2} filas DMO/DES`} · equilibrio gravitacional verificado.${shared ? '' : ' Guarda el proyecto en JSON para abrirlo en otra página.'}`,
         );
       };
       worker.onerror = () => {
@@ -450,7 +736,7 @@
           ),
         );
       };
-      worker.postMessage({ id, project: p });
+      worker.postMessage({ id, project: p, includeBeamEnds: loadsPage || concretePage });
     } catch (e) {
       error(e);
     }
@@ -470,7 +756,7 @@
           .flat()
           .map((v) => v.q),
       );
-    const data = [
+    factCards([
       [
         'Peso sísmico W',
         fmt(result.weight, 1) + ' kN',
@@ -497,12 +783,58 @@
         'Estimación Rayleigh limitada por Cu·Ta',
       ],
       ['Ax estimado máximo', fmt(result.maxAx, 2), 'El análisis mostrado usa Ax = 1'],
-    ];
+    ]);
+  }
+  function factCards(data) {
     $('building-facts').replaceChildren(
       ...data.map(([label, value, help]) => {
         const d = el('div', undefined, 'building-fact');
         d.append(el('span', label), el('strong', value), el('span', help));
         return d;
+      }),
+    );
+  }
+  function gravity() {
+    const {
+      surfaceDead,
+      beamDead,
+      floorLive,
+      liveForSeismicWeight,
+      baseColumnWeight,
+      totalDead,
+      totalLive,
+      levels,
+    } = result.gravity;
+    const totals = [
+      ['Carga muerta D total', totalDead],
+      ['Carga viva L uniforme total', totalLive],
+      ['Peso sísmico W', result.weight],
+    ];
+    $('gravity-totals').replaceChildren(
+      ...totals.map(([label, value]) => {
+        const box = el('div');
+        box.append(el('dt', label), el('dd', fmt(value, 2) + ' kN'));
+        return box;
+      }),
+    );
+    $('gravity-formula').textContent =
+      `W = D − columnas en la base + αL · α = ${fmt(project.seismicLive, 3)} · columnas en la base = ${fmt(baseColumnWeight, 2)} kN`;
+    $('gravity-table').tBodies[0].replaceChildren(
+      ...levels.map(({ floor, columnWeight, seismicWeight }) => {
+        const row = el('tr');
+        const heading = el('th', String(floor));
+        heading.scope = 'row';
+        row.append(heading);
+        for (const value of [
+          surfaceDead,
+          beamDead,
+          columnWeight,
+          floorLive,
+          liveForSeismicWeight,
+          seismicWeight,
+        ])
+          row.append(el('td', fmt(value, 2)));
+        return row;
       }),
     );
   }
@@ -678,6 +1010,11 @@
       }),
     );
     const states = result.interaction.diagrams;
+    const ratio = d[0] >= 0 ? d[0] / result.interaction.pmax : d[0] / result.interaction.pmin;
+    $('interaction-axial-check').textContent =
+      ratio > 1
+        ? `La demanda axial destacada equivale a ${fmt(ratio, 2)} veces el límite de ${d[0] >= 0 ? 'compresión' : 'tracción'}. El axial por sí solo supera la resistencia de la sección.`
+        : 'El axial destacado está dentro del intervalo resistente. Los momentos concurrentes se evalúan en el corte biaxial.';
     $('interaction-states').tBodies[0].replaceChildren(
       ...['x', 'y'].flatMap((axis) =>
         states[axis].states.map((v) => {
@@ -691,16 +1028,52 @@
     );
   }
   function joints() {
-    const table = el('table'),
-      caption = el(
-        'caption',
-        'Nudo superior del tramo seleccionado · relación mínima requerida: 1,00',
-      ),
+    const { selectedFloor, selectedColumn, joints: manual } = result.project;
+    const node = result.geometry.nodes.find((entry) => entry.id === selectedColumn);
+    const at = manual.at;
+    const same = at?.node === node.key && at.floor === selectedFloor;
+    for (const [path, input] of controls)
+      if (path.startsWith('joints.')) input.value = same ? (get(result.project, path) ?? '') : '';
+    $('joint-identity').textContent = `Nudo ${node.label} · Piso ${selectedFloor}`;
+    $('joint-manual-status').textContent =
+      at && !same
+        ? 'El juego manual guardado corresponde a otro nudo. Registrar datos aquí sustituye ese juego.'
+        : 'Los valores manuales se aplican a las caras sin armado calculado en este nudo.';
+    const faceRows = Object.entries(result.faceMoments).flatMap(([axis, faces]) =>
+      faces.map((face) => {
+        const tr = el('tr');
+        const link = el('a', face.label);
+        link.href = '#caras-viga';
+        link.addEventListener('click', () => beamFlexure.selectFace(face.beam, node.key));
+        const beam = el('th');
+        beam.scope = 'row';
+        beam.append(link);
+        const method = {
+          calculated: 'Armado guardado',
+          manual: 'Ingreso manual',
+          pending: 'Sin datos',
+          invalid: 'Sección inválida',
+        }[face.method];
+        tr.append(
+          beam,
+          el('td', axis.toUpperCase()),
+          el('td', face.positive === null ? '—' : fmt(face.positive, 3)),
+          el('td', face.negative === null ? '—' : fmt(face.negative, 3)),
+          el('td', [method, face.source, face.error].filter(Boolean).join(' · ')),
+        );
+        return tr;
+      }),
+    );
+    $('joint-face-table').tBodies[0].replaceChildren(...faceRows);
+    const table = el('table', undefined, 'shear-table joint-summary'),
+      caption = el('caption', 'Verificación por eje y disipación'),
       head = el('thead'),
       row = el('tr');
-    ['Disipación / eje', 'ΣMnc (kN·m)', 'ΣMnb (kN·m)', 'Relación', 'Estado'].forEach((v) =>
-      row.append(el('th', v)),
-    );
+    ['Disipación / eje', 'ΣMnc (kN·m)', 'ΣMnb (kN·m)', 'Relación', 'Estado'].forEach((v) => {
+      const label = el('th', v);
+      label.scope = 'col';
+      row.append(label);
+    });
     head.append(row);
     table.append(caption, head);
     const body = el('tbody');
@@ -708,8 +1081,10 @@
       for (const axis of ['x', 'y']) {
         const j = result.regimes[name].joint[axis],
           tr = el('tr');
+        const label = el('th', `${name} · ${axis.toUpperCase()}`);
+        label.scope = 'row';
+        tr.append(label);
         for (const v of [
-          `${name} · ${axis.toUpperCase()}`,
           j.columnSum === null ? 'Pendiente' : fmt(j.columnSum),
           j.beamSum === null ? 'Pendiente' : fmt(j.beamSum),
           j.ratio === null ? '—' : fmt(j.ratio, 3),
@@ -727,28 +1102,74 @@
       }
     table.append(body);
     const wrap = el('div', undefined, 'table-scroll');
+    wrap.tabIndex = 0;
+    wrap.setAttribute('role', 'region');
+    wrap.setAttribute('aria-label', 'Verificación columna fuerte viga débil');
     wrap.append(table);
     $('joint-results').replaceChildren(wrap);
   }
   function forces() {
     const axis = $('force-axis').value,
-      body = $('floor-forces').tBodies[0];
-    body.replaceChildren();
-    for (const s of [...result.storeys[axis]].reverse()) {
-      const tr = el('tr');
+      levels = [...result.storeys[axis]].reverse(),
+      maxDrift = Math.max(...levels.map((level) => level.drift));
+    factCards([
+      ['Cortante basal Vₛ', fmt(levels.at(-1).shear, 2) + ' kN', 'ΣFᵢ de la dirección elegida'],
+      ['Período adoptado T', fmt(result.used[axis], 3) + ' s', 'Mínimo entre Rayleigh y CᵤTₐ'],
       [
-        s.floor,
-        fmt(s.w),
-        fmt(s.force),
-        fmt(s.shear),
-        fmt(s.drift * 100, 3),
-        fmt(s.q, 3),
-        fmt(s.ax, 2),
-      ].forEach((v) => tr.append(el('td', v)));
-      body.append(tr);
+        'Deriva de borde máxima',
+        fmt(maxDrift * 100, 3) + ' %',
+        'Envolvente elástica por dirección',
+      ],
+    ]);
+    for (const [id, key, factor, decimals] of [
+      ['force-profile', 'force', 1, 2],
+      ['drift-profile', 'drift', 100, 3],
+    ]) {
+      const max = Math.max(
+        ...Object.values(result.storeys)
+          .flat()
+          .map((level) => level[key]),
+      );
+      $(id).replaceChildren(
+        ...levels.map((level) => {
+          const row = el('li');
+          const track = el('span', undefined, 'response-track');
+          const bar = el('span');
+          track.setAttribute('aria-hidden', 'true');
+          bar.style.inlineSize = `${max > 0 ? (100 * level[key]) / max : 0}%`;
+          track.append(bar);
+          row.append(
+            el('span', `Piso ${level.floor}`),
+            track,
+            el('strong', fmt(level[key] * factor, decimals)),
+          );
+          return row;
+        }),
+      );
     }
+    $('floor-forces').tBodies[0].replaceChildren(
+      ...levels.map((s) => {
+        const tr = el('tr');
+        const heading = el('th', s.floor);
+        heading.scope = 'row';
+        tr.append(heading);
+        [
+          fmt(s.w, 2),
+          fmt(s.force, 2),
+          fmt(s.shear, 2),
+          fmt(s.drift * 100, 3),
+          fmt(s.q, 3),
+          fmt(s.ax, 2),
+        ].forEach((v) => tr.append(el('td', v)));
+        return tr;
+      }),
+    );
     $('period-caption').textContent =
-      `Dirección ${axis.toUpperCase()}: T Rayleigh = ${fmt(result.periods[axis], 3)} s; Ta = ${fmt(result.ta, 3)} s; Cu = ${fmt(result.cu, 3)}; T usado = ${fmt(result.used[axis], 3)} s. El período es una estimación estática, no una solución modal.`;
+      `Dirección ${axis.toUpperCase()} · T Rayleigh = ${fmt(result.periods[axis], 3)} s · Tₐ = ${fmt(result.ta, 3)} s · Cᵤ = ${fmt(result.cu, 3)} · CᵤTₐ = ${fmt(result.cu * result.ta, 3)} s`;
+    const applicability = $('fhe-eligibility');
+    applicability.hidden = result.fheAllowed;
+    applicability.textContent =
+      'El proyecto queda fuera de los criterios de aplicabilidad de FHE evaluados en el modelo (A.3.4.2).';
   }
   function cases() {
     const rows = result.regimes[$('cases-regime').value].cases,
@@ -774,17 +1195,261 @@
     $('cases-prev').disabled = page === 0;
     $('cases-next').disabled = start + 20 >= rows.length;
   }
+  function beamForces() {
+    const select = $('beam-load-select');
+    const { project: p, geometry } = result;
+    const edge = geometry.beams.find((beam) => beam.id === select.value);
+    const profile = EspectraFrame.beamLoads(p, edge);
+    const area = profile.panels.reduce((sum, share) => sum + share.area, 0);
+    const own = profile.own * edge.length;
+    $('beam-load-source').textContent =
+      `D superficial = ${fmt(p.dead, 6)} kN/m² · L superficial = ${fmt(p.live, 6)} kN/m² · Peso propio neto = ${fmt(profile.own, 3)} kN/m`;
+    $('beam-load-totals').replaceChildren(
+      ...[
+        ['Longitud entre ejes', edge.length, 'm'],
+        ['Área aferente', area, 'm²'],
+        ['Peso propio neto', own, 'kN'],
+        ['D total · losa y viga', area * p.dead + own, 'kN'],
+        ['L total · paneles completos', area * p.live, 'kN'],
+      ].map(([label, value, unit]) => {
+        const card = el('div');
+        card.append(el('dt', label), el('dd', `${fmt(value, 3)} ${unit}`));
+        return card;
+      }),
+    );
+    $('beam-panel-table').tBodies[0].replaceChildren(
+      ...profile.panels.map(({ panel, area }) => {
+        const row = el('tr');
+        const heading = el('th', `Vano X${panel.i + 1} · Y${panel.j + 1}`);
+        heading.scope = 'row';
+        row.append(
+          heading,
+          el('td', fmt(area, 3)),
+          el('td', fmt(area * p.dead, 3)),
+          el('td', fmt(area * p.live, 3)),
+        );
+        return row;
+      }),
+    );
+    const points = EspectraFrame.beamLoadPoints(p, profile);
+    $('beam-profile-table').tBodies[0].replaceChildren(
+      ...points.map(({ x, dead, live }) => {
+        const row = el('tr');
+        const heading = el('th', fmt(x, 3));
+        heading.scope = 'row';
+        row.append(heading, el('td', fmt(dead, 3)), el('td', fmt(live, 3)));
+        return row;
+      }),
+    );
+    $('beam-load-origin').textContent =
+      `Distancia x desde ${edge.a.label} (0 m) hasta ${edge.b.label} (${fmt(edge.length, 3)} m).`;
+    V.beamPlan($('beam-plan'), geometry, edge, profile);
+    V.beamLoadChart($('beam-profile'), edge.length, points);
+    beamEfforts(edge, points);
+    beamCombinations(edge, profile);
+  }
+  function beamEfforts(edge, loads) {
+    const floor = result.project.selectedFloor;
+    const load = $('beam-action-case').value;
+    const ends = result.beamEnds[floor - 1][edge.id][load];
+    const response = EspectraFrame.beamResponse(loads, ends, load);
+    const balanced = EspectraFrame.beamResponseBalanced(response, ends, edge.length);
+    $('beam-action-selection').textContent = `Viga ${edge.a.label}–${edge.b.label} · Piso ${floor}`;
+    $('beam-action-results').hidden = !balanced;
+    $('beam-action-balance').textContent = balanced
+      ? `Equilibrio del tramo · Suma de reacciones = carga vertical aplicada = ${fmt(response.loadTotal, 3)} kN.`
+      : 'Los esfuerzos del tramo superan la tolerancia de equilibrio numérico.';
+    if (!balanced) return;
+    $('beam-action-table').tBodies[0].replaceChildren(
+      ...[
+        [edge.a.label, ends.reactionA, ends.reactionA, ends.momentA],
+        [edge.b.label, ends.reactionB, -ends.reactionB, ends.momentB],
+      ].map(([label, reaction, shear, moment]) => {
+        const row = el('tr');
+        const heading = el('th', label);
+        heading.scope = 'row';
+        row.append(
+          heading,
+          el('td', fmt(reaction, 3)),
+          el('td', fmt(shear, 3)),
+          el('td', fmt(moment, 3)),
+        );
+        return row;
+      }),
+    );
+    const max = response.maxMoment;
+    $('beam-action-maximum').textContent =
+      `M máximo = ${fmt(max.m, 3)} kN·m en x = ${fmt(max.x, 3)} m desde ${edge.a.label}.`;
+    const sampled = sampleBeamResponse(response, loads, edge.length);
+    V.beamActionChart($('beam-shear'), edge.length, sampled, 'v');
+    V.beamActionChart($('beam-moment'), edge.length, sampled, 'm');
+  }
+  function sampleBeamResponse(response, loads, length) {
+    const locations = [
+      ...loads.map((point) => point.x),
+      response.maxMoment.x,
+      ...Array.from({ length: 49 }, (_, i) => (length * i) / 48),
+    ];
+    return [...new Set(locations)].sort((a, b) => a - b).map(response.at);
+  }
+  let beamCombinationResult;
+  function beamCombinations(edge, profile) {
+    const p = result.project;
+    const select = $('beam-gravity-case');
+    const regime = $('beam-envelope-regime').value;
+    const seismic = regime !== 'gravity';
+    const previous = seismic && beamCombinationResult?.regime === 'gravity' ? '' : select.value;
+    const r = seismic ? result.regimes[regime].r : 1;
+    const ends = result.beamEnds[p.selectedFloor - 1][edge.id];
+    const calculation = EspectraFrame.beamCombinations(p, edge, profile, p.selectedFloor, ends, {
+      schedules: seismic ? result.beamSchedules : EspectraFrame.gravityCases,
+      r,
+    });
+    beamCombinationResult = { ...calculation, length: edge.length, regime, r };
+    $('beam-gravity-selection').textContent =
+      `Viga ${edge.a.label}–${edge.b.label} · Piso ${p.selectedFloor}`;
+    const beamLink = new URLSearchParams({ viga: edge.id, envolvente: regime });
+    $('beam-design-link').href = 'estructura.html?' + beamLink + '#flexion-vigas';
+    $('beam-envelope-summary').textContent = seismic
+      ? `${regime} · R = ${fmt(r, 6)} · Aₓ aplicado = 1 · ${calculation.cases.length} casos`
+      : `Gravedad · ${calculation.cases.length} casos`;
+    const conditions = $('beam-seismic-status');
+    conditions.hidden = !seismic || (result.fheAllowed && result.maxAx <= 1.001);
+    conditions.textContent = [
+      !result.fheAllowed
+        ? 'El proyecto queda fuera de los criterios de aplicabilidad de FHE evaluados en el modelo.'
+        : '',
+      result.maxAx > 1.001
+        ? `Aₓ máximo estimado = ${fmt(result.maxAx, 2)}. Las fuerzas de esta vista usan Aₓ = 1.`
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const balanced = calculation.cases.every((c) => c.balanced);
+    $('beam-gravity-results').hidden = !balanced;
+    $('beam-gravity-error').hidden = balanced;
+    if (!balanced) return;
+    const groups = new Map();
+    for (const c of calculation.cases) {
+      if (!groups.has(c.reference)) {
+        const group = el('optgroup');
+        group.label = `${c.reference} · ${c.family.replaceAll('.', ',')}`;
+        groups.set(c.reference, group);
+      }
+      const option = el('option', `${c.id} · ${c.patternName}`);
+      option.value = c.id;
+      groups.get(c.reference).append(option);
+    }
+    select.replaceChildren(...groups.values());
+    const { envelope } = calculation;
+    const absoluteShear = Math.abs(envelope.minV.v) > Math.abs(envelope.maxV.v) ? 'minV' : 'maxV';
+    $('beam-gravity-envelope').tBodies[0].replaceChildren(
+      ...[
+        ['Momento máximo', 'maxM', 'm', 'kN·m'],
+        ['Momento mínimo', 'minM', 'm', 'kN·m'],
+        ['Cortante máximo', 'maxV', 'v', 'kN'],
+        ['Cortante mínimo', 'minV', 'v', 'kN'],
+      ].map(([label, key, component, unit]) => {
+        const critical = envelope[key];
+        const c = calculation.cases.find((entry) => entry.id === critical.id);
+        const row = el('tr');
+        const heading = el('th', label);
+        heading.scope = 'row';
+        if (key === absoluteShear) heading.append(el('small', 'Mayor magnitud de V'));
+        const button = el('button', c.elastic ? c.reference : c.id);
+        button.type = 'button';
+        button.dataset.beamCase = c.id;
+        button.setAttribute('aria-label', `Ver ${c.id} para ${label.toLowerCase()}`);
+        const combination = el('td');
+        combination.append(button, el('small', c.patternName));
+        row.append(
+          heading,
+          el('td', `${fmt(critical[component], 3)} ${unit}`),
+          el('td', fmt(critical.x, 3)),
+          combination,
+        );
+        return row;
+      }),
+    );
+    select.value = calculation.cases.some((entry) => entry.id === previous)
+      ? previous
+      : envelope.maxM.id;
+    showBeamGravityCase();
+  }
+  function showBeamGravityCase() {
+    const { cases, envelope, dead, length, r } = beamCombinationResult;
+    const c = cases.find((entry) => entry.id === $('beam-gravity-case').value);
+    const { maxM, minM, maxV, minV } = c.extremes;
+    $('beam-gravity-factors').textContent =
+      `${c.reference} · ${c.family.replaceAll('.', ',')} · ${c.patternName}`;
+    const lateral = $('beam-case-lateral');
+    lateral.hidden = !c.elastic;
+    if (c.elastic) {
+      const signedPercent = (ratio) =>
+        `${ratio >= 0 ? '+' : '−'}${fmt(Math.abs(ratio * 100), 0)} %`;
+      lateral.textContent = `${c.id} · X ${signedPercent(c.sx)} · Y ${signedPercent(c.sy)} · Excentricidades Ex ${signedPercent(accidental(c, 'tx'))}, Ey ${signedPercent(accidental(c, 'ty'))}`;
+    }
+    for (const [target, notation, point, component, unit] of [
+      ['beam-gravity-maxm', 'Mu', maxM, 'm', 'kN·m'],
+      ['beam-gravity-minm', 'Mu', minM, 'm', 'kN·m'],
+      ['beam-gravity-maxv', 'Vu', maxV, 'v', 'kN'],
+      ['beam-gravity-minv', 'Vu', minV, 'v', 'kN'],
+    ]) {
+      const effectD = dead.at(point.x)[component];
+      const effectL = c.live ? ` + ${fmt(c.fl)} × (${fmt(c.live.at(point.x)[component], 6)})` : '';
+      const effectE = c.elastic
+        ? ` + (${fmt(c.elastic.at(point.x)[component], 6)}) / ${fmt(r, 6)}`
+        : '';
+      $(target).textContent =
+        `${notation} en x = ${fmt(point.x, 6)} m · ${fmt(c.fd)} × (${fmt(effectD, 6)})${effectL}${effectE} = ${fmt(point[component], 3)} ${unit}`;
+    }
+    const sampled = sampleBeamResponse(c.response, c.loadPoints, length);
+    V.beamActionChart($('beam-gravity-shear'), length, sampled, 'v', [
+      envelope.minV.v,
+      envelope.maxV.v,
+    ]);
+    V.beamActionChart($('beam-gravity-moment'), length, sampled, 'm', [
+      envelope.minM.m,
+      envelope.maxM.m,
+    ]);
+  }
   function render() {
     $('calculated-results').hidden = false;
     $('calculated-results').classList.remove('stale-results');
-    $('export-cases').disabled = false;
+    if (loadsPage) {
+      $('export-cases').disabled = false;
+      gravity();
+      cases();
+      const select = $('beam-load-select');
+      const previous = select.value || linkedSite.get('viga');
+      select.replaceChildren(
+        ...result.geometry.beams.map((beam) => {
+          const option = el(
+            'option',
+            `${beam.a.label}–${beam.b.label} · ${beam.a.y === beam.b.y ? 'X' : 'Y'} · ${fmt(beam.length, 2)} m`,
+          );
+          option.value = beam.id;
+          return option;
+        }),
+      );
+      if (result.geometry.beams.some((beam) => beam.id === previous)) select.value = previous;
+      beamForces();
+      return;
+    }
+    if (responsePage) {
+      forces();
+      return;
+    }
     facts();
     cards();
     detail();
+    columnSplice.render(result);
     interaction(true);
     joints();
-    forces();
-    cases();
+    jointDES.render(result);
+    jointDMO.render(result);
+    anchorage.render(result);
+    beamFlexure.render(result);
     $('model-issues').replaceChildren(...result.issues.map((v) => el('li', v)));
   }
   function download(text, name, type) {
@@ -796,89 +1461,159 @@
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
   $('calculate').addEventListener('click', calculate);
-  for (const [prefix, getViewer] of [
-    ['building', () => buildingViewer],
-    ['column', () => columnViewer],
-  ]) {
-    $(prefix + '-fit').addEventListener('click', () => getViewer()?.fit());
-    $(prefix + '-turn').addEventListener('click', () => getViewer()?.turn());
-    $(prefix + '-zoom-in').addEventListener('click', () => getViewer()?.zoom(0.8));
-    $(prefix + '-zoom-out').addEventListener('click', () => getViewer()?.zoom(1.25));
-  }
-  $('building-slabs').addEventListener('change', () =>
-    buildingViewer?.configure({ slabs: $('building-slabs').checked }),
-  );
-  for (const id of ['column-concrete', 'column-bars', 'column-ties'])
-    $(id).addEventListener('change', column3D);
-  window.addEventListener('pagehide', () => {
-    buildingViewer?.dispose();
-    columnViewer?.dispose();
-    buildingViewer = null;
-    columnViewer = null;
-    lastBuilding = '';
-    lastColumn = '';
+  $('joint-apply')?.addEventListener('click', () => {
+    pendingResultAnchor = location.hash;
+    calculate();
   });
-  window.addEventListener('pageshow', () => {
-    building3D();
-    if (result) column3D();
+  if (concretePage) {
+    for (const [prefix, getViewer] of [
+      ['building', () => buildingViewer],
+      ['column', () => columnViewer],
+    ]) {
+      $(prefix + '-fit').addEventListener('click', () => getViewer()?.fit());
+      $(prefix + '-turn').addEventListener('click', () => getViewer()?.turn());
+      $(prefix + '-zoom-in').addEventListener('click', () => getViewer()?.zoom(0.8));
+      $(prefix + '-zoom-out').addEventListener('click', () => getViewer()?.zoom(1.25));
+    }
+    $('building-slabs').addEventListener('change', () =>
+      buildingViewer?.configure({ slabs: $('building-slabs').checked }),
+    );
+    for (const id of ['column-concrete', 'column-bars', 'column-ties'])
+      $(id).addEventListener('change', column3D);
+    window.addEventListener('pagehide', () => {
+      buildingViewer?.dispose();
+      columnViewer?.dispose();
+      buildingViewer = null;
+      columnViewer = null;
+      lastBuilding = '';
+      lastColumn = '';
+    });
+  }
+  window.addEventListener('pageshow', (event) => {
+    const saved = event.persisted && sessionProject();
+    if (saved && JSON.stringify(saved) !== JSON.stringify(project)) {
+      put(saved);
+      calculate();
+    } else if (concretePage) {
+      building3D();
+      if (result) column3D();
+    }
   });
   $('building-form').addEventListener('submit', (e) => {
     e.preventDefault();
     calculate();
   });
-  for (const input of controls.values()) input.addEventListener('input', dirty);
-  $('column-select').addEventListener('change', calculate);
-  $('floor-select').addEventListener('change', calculate);
-  for (const [id, value] of [
-    ['view-3d', false],
-    ['view-plan', true],
-  ])
-    $(id).addEventListener('click', () => {
-      plan = value;
-      $('view-plan').setAttribute('aria-pressed', String(plan));
-      $('view-3d').setAttribute('aria-pressed', String(!plan));
-      drawModel();
+  for (const [path, input] of controls)
+    input.addEventListener('input', () => {
+      if (path.startsWith('joints.') && result) {
+        const node = result.geometry.nodes.find(
+          (entry) => entry.id === result.project.selectedColumn,
+        );
+        jointEditAt = { node: node.key, floor: result.project.selectedFloor };
+      }
+      if (input.dataset.preciseValue !== undefined) {
+        delete input.dataset.preciseValue;
+        input.removeAttribute('title');
+      }
+      dirty();
     });
-  $('interaction-window').addEventListener('change', () => {
-    if (result) interaction();
-  });
-  $('interaction-case').addEventListener('change', () => {
-    if (result) {
-      $('interaction-cut-mode').value = 'case';
-      interaction();
-    }
-  });
-  $('interaction-cut-mode').addEventListener('change', () => {
-    if (result) {
-      if ($('interaction-cut-mode').value === 'manual') $('interaction-axial').value = '0';
-      interaction();
-    }
-  });
-  $('interaction-axial').addEventListener('input', () => {
-    if (result) interaction();
-  });
-  for (const [id, callback] of [
-    ['detail-regime', detail],
-    ['interaction-regime', () => interaction(true)],
-    ['force-axis', forces],
-    [
-      'cases-regime',
-      () => {
-        page = 0;
-        cases();
-      },
-    ],
-  ])
-    $(id).addEventListener('change', () => {
-      if (result) callback();
+  $('column-select')?.addEventListener('change', calculate);
+  $('floor-select')?.addEventListener('change', calculate);
+  if (concretePage) {
+    for (const [id, value] of [
+      ['view-3d', false],
+      ['view-plan', true],
+    ])
+      $(id).addEventListener('click', () => {
+        plan = value;
+        $('view-plan').setAttribute('aria-pressed', String(plan));
+        $('view-3d').setAttribute('aria-pressed', String(!plan));
+        drawModel();
+      });
+    $('interaction-window').addEventListener('change', () => {
+      if (result) interaction();
     });
-  $('cases-prev').addEventListener('click', () => {
-    page--;
-    cases();
-  });
-  $('cases-next').addEventListener('click', () => {
-    page++;
-    cases();
+    $('interaction-case').addEventListener('change', () => {
+      if (result) {
+        $('interaction-cut-mode').value = 'case';
+        interaction();
+      }
+    });
+    $('interaction-cut-mode').addEventListener('change', () => {
+      if (result) {
+        if ($('interaction-cut-mode').value === 'manual') $('interaction-axial').value = '0';
+        interaction();
+      }
+    });
+    $('interaction-axial').addEventListener('input', () => {
+      if (result) interaction();
+    });
+    for (const [id, callback] of [
+      ['detail-regime', detail],
+      ['interaction-regime', () => interaction(true)],
+    ])
+      $(id).addEventListener('change', () => {
+        if (result) callback();
+      });
+  } else if (loadsPage) {
+    const preferredRegime = linkedSite.get('envolvente');
+    if (['gravity', 'DMO', 'DES'].includes(preferredRegime))
+      $('beam-envelope-regime').value = preferredRegime;
+    function choose(selectId, value) {
+      const select = $(selectId);
+      if (select.value === value) return;
+      select.value = value;
+      calculate();
+    }
+    const loadPlan = $('load-plan');
+    loadPlan.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-column]');
+      if (button) choose('column-select', button.dataset.column);
+    });
+    loadPlan.addEventListener('keydown', (event) => {
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      const button = event.target.closest('[data-column]');
+      if (!button) return;
+      event.preventDefault();
+      choose('column-select', button.dataset.column);
+    });
+    $('load-elevation').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-floor]');
+      if (button) choose('floor-select', button.dataset.floor);
+    });
+    $('beam-load-select').addEventListener('change', beamForces);
+    $('beam-action-case').addEventListener('change', beamForces);
+    $('beam-envelope-regime').addEventListener('change', beamForces);
+    $('beam-gravity-case').addEventListener('change', showBeamGravityCase);
+    $('beam-gravity-envelope').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-beam-case]');
+      if (!button) return;
+      const select = $('beam-gravity-case');
+      select.value = button.dataset.beamCase;
+      showBeamGravityCase();
+      select.focus();
+    });
+    $('beam-plan').addEventListener('click', (event) => {
+      if (!event.target.dataset.beam) return;
+      $('beam-load-select').value = event.target.dataset.beam;
+      beamForces();
+    });
+    $('cases-regime').addEventListener('change', () => {
+      if (!result) return;
+      page = 0;
+      cases();
+    });
+    $('cases-prev').addEventListener('click', () => {
+      page--;
+      cases();
+    });
+    $('cases-next').addEventListener('click', () => {
+      page++;
+      cases();
+    });
+  }
+  $('force-axis')?.addEventListener('change', () => {
+    if (result) forces();
   });
   $('save-project').addEventListener('click', () => {
     try {
@@ -894,7 +1629,7 @@
     const file = e.target.files[0];
     if (!file) return;
     try {
-      if (file.size > 100000) throw new Error('El proyecto supera 100 kB.');
+      if (file.size > 12000000) throw new Error('El proyecto supera 12 MB.');
       const p = P.validate(JSON.parse(await file.text()));
       const g = P.geometry(p);
       if (!g.nodes.some((n) => n.id === p.selectedColumn) || p.selectedFloor > p.floors)
@@ -910,70 +1645,82 @@
     put(P.santaMarta());
     calculate();
   });
-  $('export-cases').addEventListener('click', () => {
-    if (!result || $('export-cases').disabled) return;
-    const rows = [
-      [
-        'Proyecto',
-        'Columna',
-        'Piso',
-        'Disipación',
-        'R',
-        'Caso',
-        'Familia',
-        'Patrón L',
-        'Extremo',
-        'fd',
-        'fl',
-        'Ex',
-        'Ey',
-        'e accidental Ex / Ly',
-        'e accidental Ey / Lx',
-        'Pu kN',
-        'Mx kN m',
-        'My kN m',
-        'Vx kN',
-        'Vy kN',
-        'Demanda biaxial/cap',
-        'Pu/cap axial',
-      ],
-    ];
-    for (const name of ['DMO', 'DES'])
-      for (const c of result.regimes[name].cases)
-        rows.push([
-          project.name,
-          project.selectedColumn,
-          project.selectedFloor,
-          name,
-          result.regimes[name].r,
-          c.id,
-          c.family,
-          c.patternName,
-          c.end,
-          c.fd,
-          c.fl,
-          c.sx,
-          c.sy,
-          accidental(c, 'tx'),
-          accidental(c, 'ty'),
-          ...c.d,
-          Number.isFinite(c.ratio) ? c.ratio : 'Fuera de capacidad',
-          c.axial,
-        ]);
-    download(
-      '\uFEFF' +
-        rows
-          .map((row) =>
-            row
-              .map((v) => (typeof v === 'number' ? String(v) : EspectraCases.csvCell(v)))
-              .join(';'),
-          )
-          .join('\r\n'),
-      'espectra-combinaciones.csv',
-      'text/csv;charset=utf-8',
-    );
-  });
+  if (loadsPage)
+    $('export-cases').addEventListener('click', () => {
+      if (!result || $('export-cases').disabled) return;
+      const rows = [
+        [
+          'Proyecto',
+          'Columna',
+          'Piso',
+          'Disipación',
+          'R',
+          'Caso',
+          'Familia',
+          'Patrón L',
+          'Extremo',
+          'fd',
+          'fl',
+          'Ex',
+          'Ey',
+          'e accidental Ex / Ly',
+          'e accidental Ey / Lx',
+          'Pu kN',
+          'Mx kN m',
+          'My kN m',
+          'Vx kN',
+          'Vy kN',
+          'Demanda biaxial/cap',
+          'Pu/cap axial',
+        ],
+      ];
+      for (const name of ['DMO', 'DES'])
+        for (const c of result.regimes[name].cases)
+          rows.push([
+            project.name,
+            project.selectedColumn,
+            project.selectedFloor,
+            name,
+            result.regimes[name].r,
+            c.id,
+            c.family,
+            c.patternName,
+            c.end,
+            c.fd,
+            c.fl,
+            c.sx,
+            c.sy,
+            accidental(c, 'tx'),
+            accidental(c, 'ty'),
+            ...c.d,
+            Number.isFinite(c.ratio) ? c.ratio : 'Fuera de capacidad',
+            c.axial,
+          ]);
+      download(
+        '\uFEFF' +
+          rows
+            .map((row) =>
+              row
+                .map((v) => (typeof v === 'number' ? String(v) : EspectraCases.csvCell(v)))
+                .join(';'),
+            )
+            .join('\r\n'),
+        'espectra-combinaciones.csv',
+        'text/csv;charset=utf-8',
+      );
+    });
+  let pendingResultAnchor = location.hash;
+  function moveToSection() {
+    if (redirectMovedSection()) return;
+    const id = location.hash.slice(1);
+    const section = $(id);
+    if (!section || !section.matches('section, aside')) return;
+    if (section.closest('[hidden]')) pendingResultAnchor = location.hash;
+    else section.scrollIntoView();
+  }
+  window.addEventListener('hashchange', moveToSection);
   put(project);
+  moveToSection();
   calculate();
   let resizeTimer;
   window.addEventListener('resize', () => {

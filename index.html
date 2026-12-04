@@ -3,594 +3,231 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f6f5f0" />
     <meta name="color-scheme" content="light dark" />
-    <script src="assets/theme.js?v=0.5.1"></script>
     <meta
       name="description"
-      content="Calculadora interactiva de espectros elásticos de pseudoaceleración, pseudovelocidad y desplazamiento según la NSR-10 colombiana."
+      content="Herramientas de diseño estructural con la NSR-10. Explora el sitio, modela el edificio, analiza sus cargas y verifica elementos de concreto."
     />
     <title>Espectra · NSR-10</title>
-    <link rel="icon" href="assets/icon.svg?v=0.5.1" type="image/svg+xml" />
-    <link rel="stylesheet" href="assets/style.css?v=0.5.1" />
-    <script src="data/municipios.js" defer></script>
-    <script src="assets/engine.js?v=0.5.1" defer></script>
-    <script src="assets/cases.js?v=0.5.1" defer></script>
-    <script src="assets/charts.js?v=0.5.1" defer></script>
-    <script src="assets/oscillator.js?v=0.5.1" defer></script>
-    <script src="assets/app.js?v=0.5.1" defer></script>
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <script src="assets/theme.js?v=0.6.0"></script>
+    <link rel="stylesheet" href="assets/style.css?v=0.6.0" />
+    <link rel="stylesheet" href="assets/portal.css" />
+    <script src="data/zonas-amenaza.js" defer></script>
+    <script src="assets/portal.js?v=0.6.0" defer></script>
   </head>
-  <body>
+  <body class="portal">
     <noscript
       ><div class="js-notice" role="alert">
-        <strong>Activa JavaScript para utilizar Espectra.</strong
-        ><span>El cálculo y las gráficas necesitan JavaScript habilitado en tu navegador.</span>
+        Activa JavaScript para ver el mapa y utilizar las calculadoras.
       </div></noscript
     >
-    <a class="skip" href="#workspace">Ir a los espectros</a>
+    <a class="skip" href="#contenido">Ir al contenido</a>
     <header class="topbar">
-      <a class="brand" href="./" aria-label="Espectra, inicio"
+      <a class="brand" href="./" aria-label="Espectra, inicio" aria-current="page"
         ><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M3 25h5l5-18 6 21 5-13 3 10h5" /></svg
         ><span>espectra<span class="brand-dot">.</span></span></a
       >
-      <span class="top-caption">DINÁMICA ESTRUCTURAL <span>/</span> COLOMBIA</span>
+      <span class="top-caption">INGENIERÍA ESTRUCTURAL <span>/</span> COLOMBIA</span>
       <div class="top-actions">
-        <span class="version-badge">v0.5.1</span
-        ><button
-          type="button"
-          id="theme-toggle"
-          class="theme-toggle"
-          aria-label="Activar modo oscuro"
-          aria-pressed="false"
-          hidden
+        <button type="button" id="theme-toggle" class="theme-toggle" hidden>
+          <span id="theme-label">Modo oscuro</span>
+        </button>
+        <a
+          class="code-link"
+          href="https://github.com/Yojemr/Espectra-NSR10"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Repositorio</a
         >
-          <svg class="theme-icon moon-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M20.5 13A8.5 8.5 0 0 1 11 3.5 8.5 8.5 0 1 0 20.5 13Z" /></svg
-          ><svg class="theme-icon sun-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="4" />
-            <path
-              d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
-            /></svg
-          ><span id="theme-label">Modo oscuro</span></button
-        ><a class="code-link" href="#fundamento">NSR-10 <span aria-hidden="true">↗</span></a>
       </div>
     </header>
     <nav class="module-nav" aria-label="Módulos">
-      <a href="index.html" aria-current="page">Espectros</a
-      ><a href="estructura.html">Edificio y columnas</a>
+      <a href="./" aria-current="page">Inicio</a>
+      <a href="espectros.html" data-topic="sismo">A · Sismo</a>
+      <a href="cargas.html#cargas-proyecto" data-topic="cargas">B · Cargas</a>
+      <a href="estructura.html#interaction-panel" data-topic="concreto">C · Concreto</a>
+      <a href="#indice-nsr">Índice NSR-10</a>
     </nav>
-    <main>
-      <div id="app-error" class="error-box" role="alert" hidden></div>
-      <section class="intro">
+    <main id="contenido">
+      <section class="intro portal-intro">
         <div>
-          <p class="eyebrow">LABORATORIO DE RESPUESTA SÍSMICA</p>
-          <h1>El sitio define el espectro.<br /><span>Explora su respuesta.</span></h1>
+          <p class="eyebrow">ESPECTRA · NSR-10</p>
+          <h1>Del sitio al diseño <em>estructural.</em></h1>
           <p class="intro-copy">
-            Pseudoaceleración, pseudovelocidad y desplazamiento.<br />Las tres perspectivas de un
-            mismo movimiento de diseño.
+            Recorre el proceso de diseño de una edificación según la
+            <span class="portal-code">NSR-10</span>, desde la amenaza sísmica y el modelo de cargas
+            hasta el análisis y la verificación del concreto reforzado.
           </p>
+          <div class="portal-actions">
+            <a class="repo-button portal-start" href="#herramientas">Explorar herramientas</a>
+            <a class="portal-secondary" href="#indice-nsr">Ver índice NSR-10</a>
+          </div>
+        </div>
+        <figure class="panel portal-map">
+          <canvas
+            id="mapa-amenaza"
+            width="560"
+            height="320"
+            role="img"
+            aria-label="Mapa de Colombia continental con las zonas de amenaza sísmica de la NSR-10"
+          ></canvas>
+          <figcaption>
+            <strong>Amenaza sísmica en Colombia</strong>
+            <ul class="portal-legend" aria-label="Zonas de amenaza sísmica">
+              <li><i class="baja" aria-hidden="true"></i>Baja</li>
+              <li><i class="intermedia" aria-hidden="true"></i>Intermedia</li>
+              <li><i class="alta" aria-hidden="true"></i>Alta</li>
+            </ul>
+            <p>
+              Vista continental. La figura A.2.3-1 clasifica San Andrés y Providencia en amenaza
+              baja.
+            </p>
+            <a
+              href="https://srvags.sgc.gov.co/arcgis/rest/services/Zonas_amenaza_Sismica_NR10/Zonas_Amenaza_NSR_10/MapServer/1"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Fuente cartográfica: Servicio Geológico Colombiano</a
+            >
+          </figcaption>
+        </figure>
+      </section>
+      <nav class="portal-workflow portal-section" aria-label="Recorrido de diseño">
+        <a href="espectros.html" data-topic="sismo"
+          ><small>A.2 · SITIO</small><strong>Amenaza y espectros</strong></a
+        >
+        <a href="cargas.html#cargas-proyecto" data-topic="cargas"
+          ><small>TÍTULO B · EDIFICIO</small><strong>Modelo y cargas</strong></a
+        >
+        <a href="respuesta-sismica.html#fuerzas-sismicas" data-topic="sismo"
+          ><small>A.4–A.6 · RESPUESTA</small><strong>Fuerzas y derivas</strong></a
+        >
+        <a href="estructura.html#interaction-panel" data-topic="concreto"
+          ><small>TÍTULO C · DISEÑO</small><strong>Columnas y refuerzo</strong></a
+        >
+      </nav>
+      <section id="herramientas" class="portal-section" aria-labelledby="portal-tools">
+        <h2 id="portal-tools">Herramientas</h2>
+        <div class="portal-tools">
+          <article class="panel portal-tool" data-topic="sismo">
+            <a class="portal-tool-main" href="espectros.html">
+              <p class="eyebrow">TÍTULO A · SISMO</p>
+              <h3>Espectros del sitio</h3>
+              <p>Consulta los parámetros del sitio y las tres ordenadas de respuesta.</p>
+              <span class="portal-tool-label">Abrir espectros</span>
+            </a>
+            <a class="portal-tool-related" href="respuesta-sismica.html#fuerzas-sismicas"
+              >Consultar fuerzas y derivas</a
+            >
+          </article>
+          <article class="panel portal-tool" data-topic="cargas">
+            <a class="portal-tool-main" href="cargas.html#cargas-proyecto">
+              <p class="eyebrow">TÍTULO B · CARGAS</p>
+              <h3>Modelo, cargas y combinaciones</h3>
+              <p>Define el edificio, edita sus cargas y sigue su transferencia entre elementos.</p>
+              <span class="portal-tool-label">Abrir datos del edificio</span>
+            </a>
+            <a class="portal-tool-related" href="cargas.html#combinaciones-columna"
+              >Consultar combinaciones</a
+            >
+          </article>
+          <article class="panel portal-tool" data-topic="concreto">
+            <a class="portal-tool-main" href="estructura.html#interaction-panel">
+              <p class="eyebrow">TÍTULO C · CONCRETO</p>
+              <h3>Verificación de columnas</h3>
+              <p>
+                Compara la demanda con la resistencia de la sección e inspecciona su refuerzo en 3D.
+              </p>
+              <span class="portal-tool-label">Abrir diagramas de interacción</span>
+            </a>
+            <a class="portal-tool-related" href="estructura.html#seccion-columna"
+              >Ver sección y confinamiento</a
+            >
+          </article>
+        </div>
+      </section>
+      <section class="portal-section" aria-labelledby="portal-chapters">
+        <div class="portal-heading">
+          <div>
+            <h2 id="portal-chapters">Capítulos y ejemplos</h2>
+            <p>Selecciona una tarjeta para ver qué resuelve cada disposición.</p>
+          </div>
+          <div class="portal-controls" id="chapter-controls" hidden>
+            <button type="button" id="previous-chapter" aria-label="Ejemplo anterior">‹</button>
+            <span id="chapter-position" aria-hidden="true"></span>
+            <button type="button" id="next-chapter" aria-label="Ejemplo siguiente">›</button>
+          </div>
+        </div>
+        <div class="portal-chapters" id="portal-carousel" data-topic="sismo">
+          <div
+            class="portal-track"
+            id="chapter-track"
+            role="group"
+            aria-label="Capítulos y apéndices"
+            hidden
+          ></div>
+          <div class="portal-example" id="chapter-example" hidden>
+            <div class="portal-example-copy" aria-live="polite">
+              <p class="eyebrow" id="chapter-code"></p>
+              <h3 id="chapter-name"></h3>
+              <p id="chapter-copy"></p>
+              <a id="chapter-link" hidden></a>
+            </div>
+            <canvas
+              id="chapter-drawing"
+              width="440"
+              height="210"
+              role="img"
+              aria-label="Ilustración del ejemplo"
+            ></canvas>
+          </div>
+          <noscript
+            ><p>Consulta los módulos disponibles mediante la lista de herramientas.</p></noscript
+          >
+        </div>
+      </section>
+      <section class="portal-section" id="indice-nsr" aria-labelledby="portal-index">
+        <h2 id="portal-index">Índice NSR-10</h2>
+        <ol class="portal-index">
+          <li>
+            <strong>A</strong
+            ><a href="espectros.html"
+              >Requisitos generales de diseño y construcción sismo resistente</a
+            >
+          </li>
+          <li><strong>B</strong><a href="cargas.html#cargas-proyecto">Cargas</a></li>
+          <li>
+            <strong>C</strong><a href="estructura.html#interaction-panel">Concreto estructural</a>
+          </li>
+          <li><strong>D</strong>Mampostería estructural</li>
+          <li><strong>E</strong>Casas de uno y dos pisos</li>
+          <li><strong>F</strong>Estructuras metálicas</li>
+          <li><strong>G</strong>Madera y guadua</li>
+          <li><strong>H</strong>Estudios geotécnicos</li>
+          <li><strong>I</strong>Supervisión técnica</li>
+          <li><strong>J</strong>Protección contra incendios</li>
+          <li><strong>K</strong>Requisitos complementarios</li>
+        </ol>
+        <p>
           <a
-            class="repo-button"
-            href="https://github.com/Yojemr/Espectra-NSR10"
+            href="https://www.idrd.gov.co/construcciones/lineamientos-y-especificaciones-tecnicas-idrd"
             target="_blank"
             rel="noopener noreferrer"
-            >Ver repositorio en GitHub <span aria-hidden="true">↗</span></a
+            >Consultar los títulos del reglamento</a
           >
-        </div>
-        <div class="intro-note">
-          <span class="live-dot"></span><span>ESPECTROS ELÁSTICOS</span
-          ><strong>NSR-10 / A.2.6</strong>
-          <p>Amortiguamiento: 5 % del crítico<br />Expresiones normativas por tramos</p>
-        </div>
-      </section>
-      <div class="workspace" id="workspace">
-        <aside class="inputs panel" aria-label="Datos de entrada">
-          <div class="panel-heading">
-            <span class="step">01</span>
-            <h2>Define el sitio</h2>
-            <span class="small-tag">ENTRADAS</span>
-          </div>
-          <p class="reading-guide">
-            Aa y Av definen la amenaza. El suelo modifica Fa/Fv; el grupo de uso fija la importancia
-            I.
-          </p>
-          <form id="parameters-form" novalidate>
-            <div class="segmented" aria-label="Origen de los parámetros">
-              <button class="active" id="mode-city" type="button" aria-pressed="true">
-                Por municipio</button
-              ><button id="mode-manual" type="button" aria-pressed="false">Ingreso manual</button>
-            </div>
-            <div id="city-fields">
-              <label for="department">Departamento / distrito</label
-              ><select id="department"></select>
-              <label for="city-search">Buscar municipio</label>
-              <div class="search-wrap">
-                <span aria-hidden="true">⌕</span
-                ><input
-                  id="city-search"
-                  type="search"
-                  placeholder="Nombre o código…"
-                  autocomplete="off"
-                />
-              </div>
-              <label for="municipality"
-                >Municipio <span id="city-count" class="label-note"></span></label
-              ><select id="municipality"></select>
-              <p id="catalog-reference" class="field-note"></p>
-            </div>
-            <div id="manual-fields" hidden>
-              <label for="manual-name">Nombre del sitio</label
-              ><input
-                id="manual-name"
-                type="text"
-                maxlength="100"
-                placeholder="Municipio o ubicación"
-              /><label for="manual-source">Fuente de los parámetros</label
-              ><input
-                id="manual-source"
-                type="text"
-                maxlength="240"
-                placeholder="Tabla, página o estudio de referencia"
-              />
-            </div>
-            <div class="field-row">
-              <div>
-                <label for="aa">A<sub>a</sub> <span class="label-note">adimensional</span></label
-                ><input id="aa" type="number" min="0.001" step="0.01" value="0.15" readonly />
-              </div>
-              <div>
-                <label for="av">A<sub>v</sub> <span class="label-note">adimensional</span></label
-                ><input id="av" type="number" min="0.001" step="0.01" value="0.20" readonly />
-              </div>
-            </div>
-            <div class="form-divider"></div>
-            <label for="soil">Perfil de suelo</label
-            ><select id="soil">
-              <option value="A">A · Roca competente</option>
-              <option value="B">B · Roca de rigidez media</option>
-              <option value="C">C · Suelo muy denso / roca blanda</option>
-              <option value="D" selected>D · Suelo rígido</option>
-              <option value="E">E · Suelo blando</option>
-              <option value="F">F · Estudio particular de sitio</option>
-            </select>
-            <label for="group">Grupo de uso</label
-            ><select id="group">
-              <option value="I">I · Ocupación normal</option>
-              <option value="II">II · Ocupación especial</option>
-              <option value="III">III · Atención a la comunidad</option>
-              <option value="IV">IV · Edificaciones indispensables</option>
-            </select>
-            <div class="factors">
-              <div>
-                <span>F<sub>a</sub></span
-                ><strong id="fa-value">—</strong>
-              </div>
-              <div>
-                <span>F<sub>v</sub></span
-                ><strong id="fv-value">—</strong>
-              </div>
-              <div><span>I</span><strong id="importance-value">—</strong></div>
-            </div>
-            <label class="checkbox"
-              ><input id="particular" type="checkbox" /><span
-                >Aplica microzonificación o estudio particular</span
-              ></label
-            >
-            <details class="advanced">
-              <summary>Configuración del espectro <span>+</span></summary>
-              <label for="max-period">Período máximo <span class="label-note">s</span></label
-              ><input
-                id="max-period"
-                type="number"
-                min="0.1"
-                max="100"
-                step="0.1"
-                value="6"
-              /><label for="sample-step">Paso de la tabla <span class="label-note">s</span></label
-              ><select id="sample-step">
-                <option value="0.01">0,01 s</option>
-                <option value="0.02">0,02 s</option>
-                <option value="0.05">0,05 s</option>
-                <option value="0.1">0,10 s</option></select
-              ><label class="checkbox"
-                ><input id="higher-modes" type="checkbox" /><span
-                  >Tramo inicial para modos superiores</span
-                ></label
-              >
-              <p class="field-note">
-                A.2.6.1.3, A.2.6.2.3 y A.2.6.3.3. Solo para modos distintos del fundamental de la
-                dirección analizada.
-              </p>
-            </details>
-            <button class="primary-button" type="submit">
-              Actualizar espectros <span aria-hidden="true">↗</span></button
-            ><button id="reset" type="button" class="text-button">Restablecer ejemplo</button>
-          </form>
-          <div class="catalog-footer">
-            <span class="tiny-grid" aria-hidden="true">▦</span>
-            <p>
-              <strong id="catalog-total">Catálogo NSR-10</strong><br />Apéndice A-4 · Datos
-              integrados
-            </p>
-          </div>
-        </aside>
-        <section class="results" aria-label="Resultados del espectro">
-          <div id="error-box" class="error-box" role="alert" hidden></div>
-          <div class="results-head">
-            <div>
-              <p class="eyebrow">02 / RESPUESTA DEL SITIO</p>
-              <h2 id="site-name">Medellín, Antioquia</h2>
-            </div>
-            <span class="example-tag" id="case-tag">EJEMPLO EDITABLE</span>
-          </div>
-          <div class="site-meta">
-            <span id="hazard-badge" class="hazard-badge">Amenaza intermedia</span
-            ><span id="site-summary">Perfil D · Grupo I · ξ = 5 %</span
-            ><span class="meta-separator">/</span><span id="source-summary">Apéndice A-4</span>
-          </div>
-          <div class="period-cards">
-            <div>
-              <span>T<sub>0</sub> <small>INICIO</small></span
-              ><strong id="t0-value">—</strong>
-            </div>
-            <div>
-              <span>T<sub>C</sub> <small>TRANSICIÓN</small></span
-              ><strong id="tc-value">—</strong>
-            </div>
-            <div>
-              <span>T<sub>L</sub> <small>PERÍODO LARGO</small></span
-              ><strong id="tl-value">—</strong>
-            </div>
-            <div class="elastic-card">
-              <span>MODELO</span><strong>Elástico <small>5 %</small></strong>
-            </div>
-          </div>
-          <p class="reading-guide">
-            T₀, TC y TL separan las ramas del espectro. Las curvas son elásticas, con 5 % de
-            amortiguamiento y sin reducción por R.
-          </p>
-          <section class="case-toolbar panel" aria-labelledby="case-tools-heading">
-            <div class="case-toolbar-copy">
-              <p class="eyebrow">ARCHIVOS DEL CASO</p>
-              <h3 id="case-tools-heading">Guardar y recuperar</h3>
-              <p>JSON conserva las entradas; CSV contiene las ordenadas del espectro.</p>
-            </div>
-            <div class="case-actions">
-              <button type="button" id="save-case" class="save-button">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M5 3h12l4 4v14H3V3h2ZM7 3v6h10V3M7 21v-8h10v8" /></svg
-                >Guardar caso</button
-              ><button type="button" id="load-case" class="case-button">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M3 8V4h7l3 4h8v12H3V8Zm0 0h18M8 14h8m-4-4v8" /></svg
-                >Abrir caso</button
-              ><button type="button" id="export-csv" class="case-button">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4" /></svg
-                >Datos CSV
-              </button>
-            </div>
-            <input type="file" id="case-file" accept=".json,application/json" hidden />
-          </section>
-          <div id="result-content">
-            <div class="chart-panel panel">
-              <div class="chart-heading">
-                <div class="chart-title">
-                  <span class="curve-dot sa-dot"></span>
-                  <h3>Pseudoaceleración</h3>
-                  <span class="symbol">S<sub>a</sub></span>
-                </div>
-                <div class="chart-tools">
-                  <select id="accel-unit" aria-label="Unidad de pseudoaceleración">
-                    <option value="g">g</option>
-                    <option value="ms2">m/s²</option></select
-                  ><button
-                    type="button"
-                    class="icon-button"
-                    data-download="sa"
-                    aria-label="Descargar gráfica de pseudoaceleración"
-                    title="Descargar SVG"
-                  >
-                    ↓
-                  </button>
-                </div>
-              </div>
-              <p class="reading-guide">
-                Sa es la pseudoaceleración asociada a cada período T. La unidad g expresa una
-                fracción de la gravedad.
-              </p>
-              <div id="chart-sa" class="chart" data-key="sa"></div>
-            </div>
-            <div class="secondary-charts">
-              <div class="chart-panel panel">
-                <div class="chart-heading">
-                  <div class="chart-title">
-                    <span class="curve-dot sv-dot"></span>
-                    <h3>Pseudovelocidad</h3>
-                    <span class="symbol">S<sub>v</sub></span>
-                  </div>
-                  <div class="chart-tools">
-                    <span class="unit">m/s</span
-                    ><button
-                      type="button"
-                      class="icon-button"
-                      data-download="sv"
-                      aria-label="Descargar gráfica de pseudovelocidad"
-                      title="Descargar SVG"
-                    >
-                      ↓
-                    </button>
-                  </div>
-                </div>
-                <p class="reading-guide">
-                  Sv representa la pseudovelocidad de respuesta. Sus unidades son m/s; se evalúa con
-                  las expresiones propias de la NSR-10.
-                </p>
-                <div id="chart-sv" class="chart" data-key="sv"></div>
-              </div>
-              <div class="chart-panel panel">
-                <div class="chart-heading">
-                  <div class="chart-title">
-                    <span class="curve-dot sd-dot"></span>
-                    <h3>Desplazamiento</h3>
-                    <span class="symbol">S<sub>d</sub></span>
-                  </div>
-                  <div class="chart-tools">
-                    <select id="displ-unit" aria-label="Unidad de desplazamiento">
-                      <option value="m">m</option>
-                      <option value="cm">cm</option>
-                      <option value="mm">mm</option></select
-                    ><button
-                      type="button"
-                      class="icon-button"
-                      data-download="sd"
-                      aria-label="Descargar gráfica de desplazamiento"
-                      title="Descargar SVG"
-                    >
-                      ↓
-                    </button>
-                  </div>
-                </div>
-                <p class="reading-guide">
-                  Sd es el desplazamiento espectral. Describe la ordenada de un oscilador
-                  equivalente para cada período.
-                </p>
-                <div id="chart-sd" class="chart" data-key="sd"></div>
-              </div>
-            </div>
-            <div class="chart-legend">
-              <span><i class="legend-line"></i>Espectro normativo</span
-              ><span><i class="legend-dash"></i>Períodos de transición</span
-              ><span>Selecciona un punto para consultarlo</span>
-            </div>
-            <section class="inspector panel" aria-label="Consulta por período">
-              <div class="inspector-top">
-                <div>
-                  <p class="eyebrow">03 / EXPLORA UN PERÍODO</p>
-                  <h3 id="branch-name">Aceleración constante</h3>
-                </div>
-                <label class="period-input" for="selected-period"
-                  >T
-                  <input
-                    id="selected-period"
-                    type="number"
-                    min="0"
-                    max="6"
-                    step="0.01"
-                    value="1.00"
-                  />
-                  s</label
-                >
-              </div>
-              <input
-                id="period-slider"
-                type="range"
-                min="0"
-                max="6"
-                value="1"
-                step="0.001"
-                aria-label="Período de consulta"
-              />
-              <p class="reading-guide">
-                Las tres ordenadas corresponden al mismo período seleccionado. La sustitución
-                numérica muestra la rama normativa utilizada.
-              </p>
-              <div class="inspection-grid">
-                <div class="readout sa-text">
-                  <span>S<sub>a</sub></span
-                  ><strong id="sa-readout">—</strong><small id="sa-equation">—</small>
-                </div>
-                <div class="readout sv-text">
-                  <span>S<sub>v</sub></span
-                  ><strong id="sv-readout">—</strong><small id="sv-equation">—</small>
-                </div>
-                <div class="readout sd-text">
-                  <span>S<sub>d</sub></span
-                  ><strong id="sd-readout">—</strong><small id="sd-equation">—</small>
-                </div>
-                <div class="oscillator">
-                  <div class="oscillator-caption">
-                    <p class="eyebrow">MODELO CONCEPTUAL</p>
-                    <h4>Un grado de libertad</h4>
-                    <strong id="model-period">T = 1,000 s</strong>
-                    <p class="reading-guide">
-                      La masa y la rigidez definen el período. La animación representa ese período,
-                      sin escala de desplazamiento real.
-                    </p>
-                    <button id="oscillator-toggle" class="animation-button" type="button">
-                      Pausar animación
-                    </button>
-                    <p id="oscillator-status" class="animation-status" role="status">
-                      Oscilación ilustrativa al período seleccionado.
-                    </p>
-                  </div>
-                  <svg
-                    viewBox="0 0 180 90"
-                    role="img"
-                    aria-label="Oscilador ilustrativo de un grado de libertad"
-                  >
-                    <path d="M20 77h140M33 77V24M140 77V24" class="model-ground" />
-                    <path id="model-column-left" d="M48 77Q48 50 48 22" class="model-column" />
-                    <path id="model-column-right" d="M125 77Q125 50 125 22" class="model-column" />
-                    <rect id="model-mass" x="39" y="14" width="95" height="13" rx="3" />
-                    <path d="M56 5h53m-4-3 4 3-4 3" class="model-arrow" /></svg
-                  ><span class="model-note">Animación ilustrativa · Sin escala</span>
-                </div>
-              </div>
-              <details class="calculation">
-                <summary>Ver sustitución numérica <span>↗</span></summary>
-                <div id="substitution"></div>
-              </details>
-            </section>
-            <details class="table-section panel">
-              <summary>
-                <span>Tabla de ordenadas <small id="sample-count"></small></span><span>+</span>
-              </summary>
-              <p class="reading-guide">
-                Cada fila reúne Sa, Sv y Sd para un mismo T. La tabla conserva unidades base aunque
-                cambie la unidad visible en una gráfica.
-              </p>
-              <div class="table-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">T (s)</th>
-                      <th scope="col">S<sub>a</sub> (g)</th>
-                      <th scope="col">S<sub>v</sub> (m/s)</th>
-                      <th scope="col">S<sub>d</sub> (m)</th>
-                      <th scope="col">Tramo</th>
-                    </tr>
-                  </thead>
-                  <tbody id="spectrum-table"></tbody>
-                </table>
-              </div>
-              <div class="table-pagination">
-                <button type="button" id="table-prev">← Anterior</button
-                ><span id="table-page"></span
-                ><button type="button" id="table-next">Siguiente →</button>
-              </div>
-            </details>
-          </div>
-        </section>
-      </div>
-      <section class="foundation" id="fundamento">
-        <div class="foundation-intro">
-          <p class="eyebrow">EL CÁLCULO, A LA VISTA</p>
-          <h2>Fundamento normativo</h2>
-          <p>
-            Espectros elásticos generales de diseño horizontal de la NSR-10. Se conservan las
-            expresiones y los coeficientes de cada magnitud.
-          </p>
-          <a
-            href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/titulo-a-nsr-100.pdf#page=38"
-            target="_blank"
-            rel="noopener"
-            >Consultar Título A · Fuente IDRD ↗</a
-          >
-        </div>
-        <div class="foundation-body">
-          <p class="reading-guide">
-            Las fórmulas se aplican por tramos. Los límites de período determinan qué expresión
-            corresponde a cada ordenada.
-          </p>
-          <details open>
-            <summary>Parámetros y períodos <span>−</span></summary>
-            <p>
-              F<sub>a</sub> y F<sub>v</sub>: tablas A.2.4-3 y A.2.4-4, interpolación lineal para
-              valores intermedios de A<sub>a</sub> y A<sub>v</sub>, respectivamente. I: tabla
-              A.2.5-1.
-            </p>
-            <div class="formula-strip">
-              <span class="period-formula">T<sub>0</sub> = 0,10 AᵥFᵥ / AₐFₐ</span
-              ><span class="period-formula">T<sub>C</sub> = 0,48 AᵥFᵥ / AₐFₐ</span
-              ><span class="period-formula">T<sub>L</sub> = 2,4 Fᵥ</span>
-            </div>
-          </details>
-          <details>
-            <summary>Expresiones de los tres espectros <span>+</span></summary>
-            <div class="table-scroll">
-              <table class="formula-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Magnitud</th>
-                    <th scope="col">0 ≤ T ≤ T<sub>C</sub></th>
-                    <th scope="col">T<sub>C</sub> &lt; T ≤ T<sub>L</sub></th>
-                    <th scope="col">T &gt; T<sub>L</sub></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>Sₐ (g)</td>
-                    <td>2,5 AₐFₐI</td>
-                    <td>1,2 AᵥFᵥI / T</td>
-                    <td>1,2 AᵥFᵥT<sub>L</sub>I / T²</td>
-                  </tr>
-                  <tr>
-                    <td>Sᵥ (m/s)</td>
-                    <td>3,9 AₐFₐIT</td>
-                    <td>1,87 AᵥFᵥI</td>
-                    <td>1,87 AᵥFᵥIT<sub>L</sub> / T</td>
-                  </tr>
-                  <tr>
-                    <td>S<sub>d</sub> (m)</td>
-                    <td>0,62 AₐFₐIT²</td>
-                    <td>0,30 AᵥFᵥIT</td>
-                    <td>0,30 AᵥFᵥIT<sub>L</sub></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p>
-              A.2.6.1 a A.2.6.3. Los coeficientes redondeados del reglamento producen pequeños
-              saltos en T<sub>C</sub> para Sᵥ y S<sub>d</sub>. Las gráficas conservan esos valores.
-            </p>
-            <p>
-              En el modo para períodos inferiores a T₀ de modos distintos del fundamental, cada
-              expresión inicial se multiplica por (0,4 + 0,6 T/T₀), conforme a A.2.6-7, A.2.6-11 y
-              A.2.6-15.
-            </p>
-          </details>
-          <details>
-            <summary>Unidades y significado de las curvas <span>+</span></summary>
-            <p>
-              Sₐ se expresa como fracción de g; su conversión a m/s² usa g = 9,80665 m/s². Sᵥ se
-              expresa en m/s y S<sub>d</sub> en m. Para T &gt; 0, las relaciones de un oscilador
-              elástico son PSV = ωS<sub>d</sub> y PSA = ω²S<sub>d</sub>, con ω = 2π/T. Las
-              expresiones normativas usan coeficientes redondeados y no satisfacen estas
-              conversiones de forma idéntica.
-            </p>
-            <p>
-              Las curvas representan máximos espectrales para distintos períodos; no describen una
-              historia temporal. El esquema de 1 GDL es ilustrativo y no representa un edificio
-              calculado. El espectro elástico se presenta sin reducción por R.
-            </p>
-          </details>
-          <details>
-            <summary>Catálogo y condiciones particulares <span>+</span></summary>
-            <p id="catalog-method"></p>
-            <p>
-              Los nombres y códigos corresponden al documento normativo, no a una actualización de
-              la división administrativa. Para una localidad no incluida, utiliza ingreso manual y
-              documenta la fuente de Aₐ y Aᵥ; no se asignan parámetros por proximidad.
-            </p>
-            <p>
-              Los perfiles F requieren estudio particular (A.2.10). Si existe microzonificación o
-              estudio aplicable, deben emplearse sus movimientos de diseño según A.2.1.2 y A.2.9.
-              Esta aplicación calcula las curvas generales de A.2.6 y no genera los espectros
-              particulares de esos estudios.
-            </p>
-          </details>
-        </div>
+        </p>
       </section>
     </main>
-    <footer>
-      <a class="footer-brand" href="./">espectra.</a
-      ><span>NSR-10 · Espectros de respuesta · Colombia · v0.5</span>
-      <span
-        >Desarrollado por <a href="https://github.com/Yojemr">Juan Esteban Maya · @Yojemr</a></span
+    <footer class="site-footer">
+      <a class="footer-brand" href="./">espectra.</a>
+      <span class="site-credit">
+        <a href="https://github.com/Yojemr">Juan Esteban Maya Rodriguez</a>
+        <span aria-hidden="true">·</span>
+        <span class="site-version">v0.6.0</span></span
       >
-      <span>Todo el cálculo ocurre en tu navegador.</span>
+      <a href="https://github.com/Yojemr/Espectra-NSR10" target="_blank" rel="noopener noreferrer"
+        >Repositorio</a
+      >
     </footer>
-    <div id="toast" class="toast" role="status" hidden></div>
   </body>
 </html>

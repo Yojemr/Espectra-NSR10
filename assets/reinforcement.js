@@ -125,7 +125,12 @@
     };
     return { ...p, paths, hx: Math.max(gap(branchesX), gap(branchesY)), hookAngle: 135 };
   }
-  const api = Object.freeze({ parameters, coordinates, layout });
+  function tensionDevelopmentOtherCases(fy, fc, bar, diameter, positionFactor = 1) {
+    return (
+      (fy * positionFactor * diameter) / ((bar <= 6 ? 1.4 : 1.1) * Math.min(Math.sqrt(fc), 8.3))
+    );
+  }
+  const api = Object.freeze({ parameters, coordinates, layout, tensionDevelopmentOtherCases });
   root.EspectraRebar = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

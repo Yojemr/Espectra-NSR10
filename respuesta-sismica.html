@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f6f5f0" />
+    <meta
+      name="description"
+      content="Fuerza horizontal equivalente, cortantes por piso y derivas del pórtico de Espectra NSR-10."
+    />
+    <title>Fuerzas sísmicas y derivas · Espectra NSR-10</title>
+    <script src="assets/theme.js?v=0.6.0"></script>
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/style.css?v=0.6.0" />
+    <link rel="stylesheet" href="assets/structure.css?v=0.6.0" />
+    <link rel="stylesheet" href="assets/portal.css?v=0.6.0" />
+    <script src="data/municipios.js" defer></script>
+    <script src="assets/project.js?v=0.6.0" defer></script>
+    <script src="assets/structure-view.js?v=0.6.0" defer></script>
+    <script src="assets/structure-ui.js?v=0.6.0" defer></script>
+  </head>
+  <body class="building-app response-app" data-topic="sismo">
+    <noscript
+      ><div class="js-notice" role="alert">
+        <strong>Activa JavaScript para utilizar Espectra.</strong
+        ><span>El cálculo y las gráficas sísmicas necesitan JavaScript.</span>
+      </div></noscript
+    >
+    <a class="skip" href="#building-workspace">Ir a la respuesta sísmica</a>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Espectra, inicio"
+        ><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M3 25h5l5-18 6 21 5-13 3 10h5" /></svg
+        ><span>espectra<span class="brand-dot">.</span></span></a
+      >
+      <span class="top-caption">INGENIERÍA ESTRUCTURAL <span>/</span> COLOMBIA</span>
+      <div class="top-actions">
+        <span class="version-badge">v0.6.0</span
+        ><button type="button" id="theme-toggle" class="theme-toggle" hidden>
+          <span id="theme-label">Modo oscuro</span></button
+        ><a
+          class="code-link"
+          href="https://github.com/Yojemr/Espectra-NSR10"
+          target="_blank"
+          rel="noopener noreferrer"
+          >GitHub ↗</a
+        >
+      </div>
+    </header>
+    <nav class="module-nav" aria-label="Módulos" id="building-navigation">
+      <a href="./">Inicio</a>
+      <a href="espectros.html" data-topic="sismo" aria-current="true">A · Sismo</a>
+      <a href="cargas.html" data-topic="cargas">B · Cargas</a>
+      <a href="estructura.html" data-topic="concreto">C · Concreto</a>
+      <a href="index.html#indice-nsr">Índice NSR-10</a>
+    </nav>
+    <main class="building-main" id="building-workspace">
+      <section class="building-intro">
+        <div>
+          <p class="eyebrow">TÍTULO A · RESPUESTA DEL EDIFICIO</p>
+          <h1>Fuerzas sísmicas y derivas</h1>
+          <p>Examina cómo se distribuye el sismo en el pórtico y dónde se concentra la deriva.</p>
+        </div>
+        <div class="scope-tag">
+          <strong>NSR-10 · A.4 Y A.6</strong>
+          <span>Fuerza horizontal equivalente · primer orden</span>
+          <a href="#alcance-sismico">Condiciones del análisis ↓</a>
+        </div>
+      </section>
+      <div class="building-tools" aria-label="Herramientas del proyecto">
+        <button type="button" id="calculate" class="primary-action">Calcular respuesta</button>
+        <button type="button" id="save-project">↓ Guardar proyecto</button>
+        <button type="button" id="open-project">↑ Abrir proyecto</button>
+        <button type="button" id="reset-project">Santa Marta inicial</button>
+        <input type="file" id="project-file" accept=".json,application/json" hidden />
+      </div>
+      <p id="building-status" class="building-status" role="status" aria-live="polite">
+        Preparando el proyecto…
+      </p>
+      <div id="building-error" class="error-box" role="alert" hidden></div>
+      <div class="building-layout">
+        <aside class="building-inputs panel">
+          <h2>Datos del sitio</h2>
+          <form id="building-form" novalidate></form>
+          <p id="model-caption" class="building-caption"></p>
+          <nav class="response-links" aria-label="Datos del proyecto compartido">
+            <a id="site-spectrum" href="espectros.html">Ver espectros del sitio</a>
+            <a href="cargas.html#desglose-gravitacional">Ver el peso sísmico por nivel</a>
+            <a href="estructura.html">Editar geometría y rigidez</a>
+          </nav>
+        </aside>
+        <div class="building-results" id="building-results">
+          <div id="calculated-results" hidden>
+            <section class="panel" id="fuerzas-sismicas">
+              <div class="building-heading">
+                <div>
+                  <p class="eyebrow">A.4 · FUERZA HORIZONTAL EQUIVALENTE</p>
+                  <h2>Fuerzas por piso</h2>
+                </div>
+                <label
+                  >Dirección del sismo
+                  <select id="force-axis">
+                    <option value="x">Eje X</option>
+                    <option value="y">Eje Y</option>
+                  </select>
+                </label>
+              </div>
+              <div
+                id="building-facts"
+                class="building-facts"
+                aria-label="Resumen de la dirección seleccionada"
+              ></div>
+              <p id="period-caption" class="building-caption"></p>
+              <p id="fhe-eligibility" class="building-caption" hidden></p>
+              <p class="reading-guide">
+                La fuerza Fᵢ actúa en el nivel. La suma de Fᵢ da el cortante basal Vₛ. El cortante
+                Vᵢ acumula las fuerzas desde el nivel hasta la cubierta.
+              </p>
+              <h3>Fuerza aplicada Fᵢ (kN)</h3>
+              <ol
+                class="response-profile"
+                id="force-profile"
+                aria-label="Fuerza aplicada por nivel, desde la cubierta hasta el primer piso"
+              ></ol>
+            </section>
+            <section class="panel" id="derivas">
+              <div class="building-heading">
+                <div>
+                  <p class="eyebrow">A.6 · DERIVAS DE PISO</p>
+                  <h2>Deriva y estabilidad</h2>
+                </div>
+                <a href="#fuerzas-sismicas">Cambiar dirección</a>
+              </div>
+              <p class="reading-guide">
+                La deriva es el desplazamiento relativo de un entrepiso dividido por su altura. Se
+                muestra el mayor valor de borde entre los dos sentidos de excentricidad accidental.
+                Q &gt; 0,10 señala sensibilidad a efectos de segundo orden.
+              </p>
+              <h3>Deriva de entrepiso (%)</h3>
+              <ol
+                class="response-profile"
+                id="drift-profile"
+                aria-label="Deriva por nivel, desde la cubierta hasta el primer piso"
+              ></ol>
+            </section>
+            <section class="panel" aria-labelledby="response-table-heading">
+              <h2 id="response-table-heading">Resultados por nivel</h2>
+              <p id="response-table-caption" class="building-caption">
+                Respuesta elástica sin dividir por R · torsión accidental ±5 % con Aₓ = 1.
+              </p>
+              <div
+                class="table-scroll"
+                role="region"
+                aria-label="Resultados sísmicos por nivel"
+                tabindex="0"
+              >
+                <table id="floor-forces" aria-describedby="response-table-caption">
+                  <thead>
+                    <tr>
+                      <th scope="col">Piso</th>
+                      <th scope="col">Wᵢ (kN)</th>
+                      <th scope="col">Fᵢ (kN)</th>
+                      <th scope="col">Vᵢ (kN)</th>
+                      <th scope="col">Deriva (%)</th>
+                      <th scope="col">Q</th>
+                      <th scope="col">Aₓ estimado</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+          <section class="panel scope-panel" id="alcance-sismico">
+            <h2>Condiciones del análisis</h2>
+            <p class="reading-guide">
+              Pórtico elástico tridimensional de primer orden con bases empotradas y diafragmas
+              rígidos. El período de Rayleigh procede de una estimación estática. Q y Aₓ son
+              diagnósticos. El cálculo usa Aₓ = 1 y no incorpora P–Δ, análisis modal ni verificación
+              integral de deriva.
+            </p>
+            <p>Las gráficas mantienen la escala de cada magnitud al cambiar de dirección.</p>
+            <a
+              href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/titulo-a-nsr-100.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Consultar el Título A de la NSR-10 ↗</a
+            >
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer class="site-footer building-footer">
+      <a class="footer-brand" href="./">espectra.</a>
+      <span class="site-credit">
+        <a href="https://github.com/Yojemr">Juan Esteban Maya Rodriguez</a>
+        <span aria-hidden="true">·</span>
+        <span class="site-version">v0.6.0</span></span
+      >
+      <a href="https://github.com/Yojemr/Espectra-NSR10" target="_blank" rel="noopener noreferrer"
+        >Repositorio</a
+      >
+    </footer>
+  </body>
+</html>

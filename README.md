@@ -2,15 +2,17 @@
 
 **[Abrir la aplicación →](https://yojemr.github.io/Espectra-NSR10/)** · [Repositorio](https://github.com/Yojemr/Espectra-NSR10) · [Historial de cambios](CHANGELOG.md)
 
-Aplicación para explorar los espectros elásticos de **pseudoaceleración, pseudovelocidad y desplazamiento** de la NSR-10 y desarrollar un **modelo preliminar de edificio y columnas**, con comparación DMO/DES.
+Aplicación para explorar los espectros elásticos de **pseudoaceleración, pseudovelocidad y desplazamiento** de la NSR-10, analizar un **pórtico de primer orden** y revisar sus vigas, columnas y nudos en DMO y DES.
 
-**Autor:** [Juan Esteban Maya · @Yojemr](https://github.com/Yojemr).
+**Autor:** [Juan Esteban Maya Rodriguez · @Yojemr](https://github.com/Yojemr).
 
-Funciona en GitHub Pages. El cálculo se ejecuta en el navegador; no requiere cuenta ni servidor de cálculo. El módulo de espectros también permite abrir `index.html` directamente. El módulo estructural usa un Web Worker y requiere GitHub Pages o un servidor HTTP local.
+Funciona en GitHub Pages. El cálculo se ejecuta en el navegador; no requiere cuenta ni servidor de cálculo. La portada está en `index.html`. El módulo de espectros también permite abrir `espectros.html` directamente. El módulo estructural usa un Web Worker y requiere GitHub Pages o un servidor HTTP local.
 
-**Versión del código: 0.5.1**. El sitio público corresponde a la última revisión integrada en `main`; una rama o pull request no cambia automáticamente la página publicada. La primera versión publicada corresponde a la versión interna 0.1.0.
+**Versión del código: 0.6.0**. GitHub Pages publica la revisión integrada en `main`. La primera versión publicada corresponde a la versión interna 0.1.0.
 
 ## Funciones
+
+- Portada con el índice A–K, ejemplos por capítulo y mapa continental de amenaza sísmica. La cartografía simplificada proviene de la [capa de zonificación NSR-10 del Servicio Geológico Colombiano](https://srvags.sgc.gov.co/arcgis/rest/services/Zonas_amenaza_Sismica_NR10/Zonas_Amenaza_NSR_10/MapServer/1).
 
 - Catálogo de localidades de la NSR-10 e ingreso manual de parámetros.
 - Cálculo de factores de sitio, importancia y períodos de transición.
@@ -23,22 +25,64 @@ Funciona en GitHub Pages. El cálculo se ejecuta en el navegador; no requiere cu
 - Visores 3D interactivos del edificio y la columna: giro, desplazamiento, zoom y encuadre; concreto sólido, transparente, en corte u oculto para inspeccionar refuerzo.
 - Cargas gravitacionales, fuerzas sísmicas, derivas elásticas y diagnóstico de estabilidad.
 - Combinaciones concurrentes, interacción biaxial y detallado preliminar de columnas DMO/DES.
+- Flexión y cortante de vigas, armado por extremo y momentos resistentes en las caras del nudo.
+- Desarrollo en tracción y compresión y dimensión de paso de las barras de viga en nudos DES.
+- Empalmes por traslapo clase B en vigas DMO y DES.
+- Empalmes de columnas DMO y DES por posición, longitud y, para DES, confinamiento en el tramo empalmado.
 - Proyectos estructurales JSON y exportación CSV de combinaciones, separados de los casos de espectros.
 
 ## Edificio y columnas
 
-Accede desde la pestaña **Edificio y columnas** (`estructura.html`). Es una primera etapa de desarrollo: **no constituye un diseño estructural completo ni emite una certificación de cumplimiento de la NSR-10**.
+**B · Cargas** abre `cargas.html` para editar cargas y vigas, consultar el desglose por piso y revisar o exportar las combinaciones. **C · Concreto** abre `estructura.html` para editar la geometría, los materiales y el refuerzo, inspeccionar los modelos 3D y verificar la sección y el nudo. Es una primera etapa de desarrollo: **no constituye un diseño estructural completo ni emite una certificación de cumplimiento de la NSR-10**.
+
+**A · Sismo** reúne **Espectros del sitio** (`espectros.html`, A.2) y **Fuerzas sísmicas y derivas** (`respuesta-sismica.html`, A.4 y A.6). En la segunda página, selecciona X o Y para ver el período adoptado, el cortante basal, los perfiles de fuerza y deriva y la tabla por piso. Cada perfil mantiene la misma escala al cambiar de dirección. La tabla presenta resultados elásticos de primer orden, con Q y Aₓ como diagnósticos.
+
+Desde los espectros se puede llevar el municipio del catálogo, el perfil de suelo y el grupo de uso a **Cargas** o a **Fuerzas y derivas**. **Ver espectros del sitio** hace el recorrido inverso. Las páginas del edificio recuperan el último proyecto calculado en la misma pestaña. Los proyectos completos también se guardan y abren con sus archivos JSON.
+
+En **B · Cargas**, el desglose por piso muestra las cargas muertas y vivas ingresadas y los aportes que el modelo concentra en el peso sísmico. La carga muerta gravitacional incluye el peso completo de las columnas. El peso sísmico excluye la mitad inferior de los tramos de base e incorpora la fracción de carga viva seleccionada. La vista se actualiza al recalcular.
+
+En **Pórtico de análisis**, la planta esquemática permite seleccionar una columna por sus ejes y el alzado permite seleccionar el piso del tramo. La selección se sincroniza con las listas y actualiza las combinaciones de la columna. El piso elegido también se usa en los esfuerzos de viga.
+
+**Cargas de losa a vigas** muestra el área aferente en planta, el aporte por panel y las cargas lineales D y L a lo largo de la viga seleccionada. Comparte con el análisis del pórtico la idealización a 45° para paneles rectangulares. El ancho aferente de cada panel es `mín(x, ℓ − x, b⊥ / 2)`, con `x` desde el extremo inicial, `ℓ` entre ejes y `b⊥` perpendicular a la viga. D incluye el peso propio neto del tramo, descontando el espesor equivalente de losa en el ancho de viga. L corresponde al patrón con todos los paneles activos. La vista presenta cargas nominales del piso tipo.
+
+**Reacciones, cortante y momento** usa las fuerzas de extremo obtenidas del pórtico continuo para la viga y el piso seleccionados. Se consulta D o L nominal por separado. Los diagramas integran la carga lineal por tramos con `dV/dx = −q` y `dM/dx = V`, y comprueban el cierre de equilibrio en el extremo opuesto. Rz positiva representa una acción ascendente del nudo sobre la viga. M positivo corresponde a tracción inferior.
+
+**Combinaciones de carga de la viga** calcula `1,4D` y `1,2D + 1,6L` en la envolvente gravitacional. Las envolventes DMO y DES incluyen esas familias y agregan `1,2D + 1,0L + E` y `0,9D + E`, según B.2.4-1, B.2.4-2, B.2.4-5 y B.2.4-7 del [Decreto 092 de 2011](https://cancilleria.gov.co/normograma/compilacion/docs/decreto_0092_2011.htm).
+
+La vista usa los siete patrones discretos de L del pórtico y la misma superposición sísmica de columnas, con 100/30, signos y excentricidades accidentales ±5 % independientes. Las acciones sísmicas de la viga se recuperan del análisis elástico y se dividen por R del régimen elegido. La comprobación del tramo contrasta ambos extremos. Los valores corresponden a flexión vertical y cortante del pórtico de primer orden, con Aₓ = 1. El factor de L de B.2.4-5 se conserva en 1,0. Los vanos se numeran desde 1.
+
+La envolvente presenta los extremos con signo, ubicación y caso. El detalle incluye los diagramas en la escala común del régimen, los factores, el patrón y, cuando corresponde, el signo de cada componente sísmica y su excentricidad. Las sustituciones muestran D, L y el efecto elástico dividido por R. El alcance cubre las cuatro familias indicadas y los patrones representados.
+
+Desde la envolvente, **Verificar flexión en Concreto** abre la viga y el régimen elegidos, con el piso del proyecto compartido. **Flexión de vigas rectangulares** usa el ancho y el peralte del pórtico, f′c, fy y Es. El usuario define recubrimiento, estribo y una hilera de barras por cara. La comprobación compara los momentos mayorados entre ejes con φMn y muestra As mínimo general, εt y separación libre de C.7.6.1. La resistencia se calcula con N = 0, compatibilidad de deformaciones y bloque equivalente de [C.10](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=150), descontando el concreto desplazado por el acero en compresión. El armado de prueba del tramo se edita en la vista.
+
+**Momentos resistentes en caras de nudo** registra el armado y su referencia por viga, piso y extremo. Cada cara admite una sección rectangular o un ala eficaz de losa con espesor real y ancho total ingresados según C.8.12. El modelo admite una hilera del mismo diámetro de barras desarrolladas de losa fuera del alma, con su centroide y los materiales del proyecto. Calcula Mnb y Mpr en ambos sentidos con N = 0, compatibilidad de deformaciones y φ = 1 para las resistencias reportadas. Mpr queda disponible si el acero de tracción considerado alcanza 1,25fy en ese sentido. El proyecto JSON y el estado de la pestaña conservan las caras. La vista de nudo muestra la procedencia por viga y admite un juego manual de respaldo ligado al nudo y piso registrados. [NSR-10, C.8.12](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=130) y [C.21](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=391).
+
+**Refuerzo transversal del nudo DMO** verifica la profundidad cubierta por los estribos, el diámetro, la separación y el área mínima en ambas direcciones, con la disposición de columna confirmada dentro de la conexión. En el sistema sísmico primario aplica C.11-13 aunque lleguen vigas por los cuatro lados. La comprobación adicional de los estribos recibe el cortante mayorado con transferencia de momentos incluida y el peralte efectivo de cada eje. Emplea `Vc = 0`, `φ = 0,60` y el límite nominal de C.11.4.7.9 como criterio conservador. El proyecto activo y el JSON guardan estos datos por nudo y piso. [NSR-10, C.11.10](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=215) y [C.21.3.5.12](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=381).
+
+**Cortante y confinamiento del nudo DES** revisa nudos monolíticos de concreto de peso normal, con sección rectangular de columna y vigas centradas. Calcula `Aj` por dirección, identifica las caras cubiertas al menos al 75 % por el alma de la viga y aplica `φVn = 0,85γ√(f′c)Aj`. La suma de fuerzas de viga para cada inversión se obtiene del acero desarrollado de las caras guardadas, incluido el de losa pertinente, con `1,25fyAs` y axial nulo. El usuario ingresa el cortante de columna concurrente del mecanismo y su fuente para obtener `Vj = |ΣF − Vcol|`. Los estribos se verifican aparte, con la disposición de la sección de columna confirmada en toda la altura del nudo y una separación ingresada. Se comparan `hx`, la separación y `Ash` en las dos direcciones. Las cuatro caras confinadas permiten la mitad de `Ash` requerido y hasta 150 mm de separación en la altura de viga. Los datos se guardan por nudo y piso. [NSR-10, C.21.7](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=396), [Decreto 092 de 2011](https://cancilleria.gov.co/normograma/compilacion/docs/decreto_0092_2011.htm) y [NIST, figuras 5-6 y 5-7](https://nvlpubs.nist.gov/nistpubs/gcr/2016/NIST.GCR.16-917-40.pdf#page=20).
+
+**Cortante de vigas rectangulares** comparte la selección y el armado de Flexión. Recupera |Vu| de B.2 entre caras de apoyo y muestra los máximos por zona. Para DMO compara el mecanismo con Mn y las combinaciones con 2E. Para DES usa Mpr y adopta Vc = 0 en las zonas confinadas como criterio conservador. El mecanismo integra las cargas distribuidas mayoradas en la luz libre y evalúa ambos sentidos de giro. Los momentos de las caras guardadas se trasladan a los campos correspondientes. Los campos restantes admiten datos de otra fuente. La comprobación usa concreto de peso normal sin axial ni torsión y estribos cerrados de dos ramas. Usa el menor d y el estribo de menor diámetro del tramo y de las caras guardadas. Presenta φVn, Av mínimo, separación límite y distancia al primer estribo. Las separaciones y la fluencia del acero transversal se editan en la vista. [NSR-10, C.11](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=185), [C.21](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=379) y [Decreto 092 de 2011](https://cancilleria.gov.co/normograma/compilacion/docs/decreto_0092_2011.htm).
+
+**B.3 · Cargas muertas** desglosa D superficial por componentes. Cada aporte se ingresa como carga conocida en kN/m² o se obtiene a partir de densidad y espesor, usando g = 9,8 m/s² según [B.3.2](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/2titulo-b-nsr-100.pdf#page=15). El selector incluye referencias de la tabla B.3.2-1. **Copiar total a D** traslada la suma al campo editable del pórtico. El proyecto JSON conserva la D aplicada. El desglose es editable en la vista actual y se reinicia al cargar un proyecto. Vigas y columnas se suman por separado y el espesor equivalente de losa sigue siendo una entrada independiente.
+
+**B.4 · Cargas vivas** compara la L ingresada con los mínimos en kN/m² de las 32 ocupaciones de piso de la [tabla B.4.2.1-1](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/2titulo-b-nsr-100.pdf#page=21). **Copiar mínimo a L** modifica el campo editable, que se aplica uniformemente al pórtico al recalcular. La comparación corresponde al uso seleccionado. La carga adoptada debe cubrir la mayor carga prevista, y el modelo requiere tratamiento separado para cubiertas, cargas por zonas y reducciones.
 
 1. Revisa el municipio, perfil de suelo, grupo de uso y cargas del proyecto.
 2. Edita ejes, paneles omitidos, pisos, vigas, materiales y sección uniforme de columnas.
 3. Selecciona una columna y un tramo. **Calcular edificio** actualiza el modelo y ambos niveles de disipación.
 4. Consulta demanda concurrente, interacción biaxial, estribos, distribución sísmica y combinaciones.
-5. Para columna fuerte–viga débil, ingresa las capacidades **nominales Mnb**, positivas y negativas, en las caras del nudo superior y su fuente. No se calculan ni se inventan capacidades de vigas a partir de su geometría.
+5. Registra el armado de cada extremo y consulta columna fuerte–viga débil en el nudo superior de la columna elegida. Se evalúan ambas inversiones de momento por eje cuando todas las vigas que llegan en ese eje tienen `Mnb`.
 6. Guarda un proyecto JSON para reproducir sus entradas. El CSV exporta todas las combinaciones de la columna y el piso elegidos.
 
 Un cambio de entradas marca los resultados anteriores y bloquea su exportación hasta recalcular. Los archivos importados se validan antes de sustituir el proyecto. Las capacidades faltantes se conservan como pendientes; un axial fuera del intervalo resistente no produce un contorno biaxial ficticio.
 
 En el CSV estructural, las excentricidades accidentales se expresan como fracción de la dimensión perpendicular: e de Ex / Ly y e de Ey / Lx. En combinaciones sin componente sísmica se exportan como cero. Los esfuerzos conservan sus signos y se expresan en kN y kN·m.
+
+**Anclaje de vigas en nudos DES** usa los diámetros de la cara guardada y admite un detalle distinto para las barras superiores e inferiores. Para ganchos estándar de 90° verifica longitud de desarrollo, diámetro interior y extensión recta. Para barras rectas que terminan, aplica el multiplicador por espesor de vaciado y el aumento de 1,60 a la porción requerida fuera del núcleo. Para barras pasantes compara la dimensión paralela de la columna con 20dᵦ. El alcance es el alma de vigas de concreto de peso normal con barras corrugadas individuales sin epóxico. La posición se confirma con el detalle constructivo. Los datos se guardan por viga, piso y cara, con reconfirmación al cambiar las propiedades del cálculo o el armado. [NSR-10, C.21.7.2](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=396), [C.21.7.5](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=398) y [C.7](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=103).
+
+**Desarrollo en compresión y traslapos** amplía el anclaje DES con la longitud recta embebida de C.12.3, sin reducciones y sin contar el doblez. El traslapo clase B de barras en contacto de igual diámetro usa C.12.2.2 «otros casos» y C.12.15.1. El intervalo se mide dentro de la luz libre desde la cara seleccionada. En DMO se verifica que el traslapo quede fuera de los nudos. En DES se aplican las bandas de 2h, la condición de ausencia de fluencia por flexión y los controles de confinamiento y separación. Los registros se conservan por viga, piso, cara, capa y régimen. [NSR-10, C.12.2](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=230), [C.12.3](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=233), [C.12.15](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=252), [C.21.3.4.5](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=378) y [C.21.5.2.3](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=385).
+
+**Empalmes de columnas** revisa un intervalo por columna, piso y régimen. Usa el diámetro longitudinal y la altura libre del modelo para barras verticales individuales en contacto, del mismo diámetro, sin epóxico y en concreto de peso normal. La opción de tracción usa clase B y C.12.2.2 «otros casos». En DMO, el cálculo en compresión sin descuentos por confinamiento se habilita con una comprobación externa de los esfuerzos de las barras en todo el traslapo bajo las combinaciones mayoradas aplicables. En DES, la longitud se calcula a tracción y el intervalo completo debe quedar dentro de la mitad central de la altura libre. Se contrasta la separación vertical de estribos ingresada con el límite sísmico y la separación transversal de ramas del modelo con 350 mm. La configuración y continuidad del confinamiento se declaran a partir del detalle. El alcance geométrico es el intervalo y la disposición de estribos de la sección base. El registro se conserva en el proyecto, con reconfirmación si cambian las entradas del modelo. [NSR-10 C.12.16–17](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=255), [C.21.6.3–4](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=391) y [Decreto 092 de 2011, C.21.6.3.3](https://cancilleria.gov.co/normograma/compilacion/docs/decreto_0092_2011.htm).
 
 ### Visores 3D
 
@@ -48,7 +92,7 @@ La columna se representa en escala geométrica a partir de b, h, tramo libre, re
 
 El refuerzo transversal utiliza barras continuas con dobleces redondeados y ganchos de 135°, con extensión ≥ máx.(6dₜ, 75 mm), según C.7.1.4. El diámetro interior mínimo de doblado sigue C.7.2.2: 4dₜ para estribos No. 3 a No. 5 y 6dₜ para No. 6 a No. 8. La geometría también permite alojar la barra longitudinal abrazada. Las posiciones de las barras de esquina se ajustan a esos dobleces y se comparten entre cálculo, sección SVG y modelo 3D; el área de acero se conserva. Los cierres y ganchos suplementarios alternan entre niveles y se separan en altura para representar su montaje.
 
-La disposición implementada es un cerco perimetral con ganchos suplementarios apoyados en barras longitudinales: ramas X ≤ ny y ramas Y ≤ nx. Se rechazan disposiciones que no alojan los dobleces y extensiones dentro del recubrimiento. La geometría representada no verifica por sí sola anclajes, empalmes, interferencias de montaje ni todos los requisitos de apoyo lateral de barras.
+La disposición implementada es un cerco perimetral con ganchos suplementarios apoyados en barras longitudinales: ramas X ≤ ny y ramas Y ≤ nx. Se rechazan disposiciones que no alojan los dobleces y extensiones dentro del recubrimiento. La geometría representa el armado base. Las interferencias de montaje, la separación libre entre parejas empalmadas y el apoyo lateral de cada barra requieren revisar el detalle del traslapo.
 
 Las láminas de sección y alzado incluyen ejes, cotas de dimensiones, recubrimiento y longitud de confinamiento, unidades y llamadas del refuerzo. El ancho del alzado se amplifica para facilitar su lectura. Las claves breves explican los resultados en cada sección de la aplicación; las fórmulas y los valores se distinguen del texto auxiliar.
 
@@ -91,7 +135,7 @@ La sección inicial se conserva para estudiar el caso y **resulta insuficiente**
 - Sección rectangular con barras simétricas perimetrales: compatibilidad de deformaciones, εcu = 0,003, bloque equivalente, fluencia del acero, concreto desplazado por barras y φ según deformación de tracción. Superficie biaxial con 96 orientaciones y discretización de profundidad del eje neutro; corte al Pu concurrente y comprobación radial de momentos. Límite axial de columna con estribos: 0,75·0,65·Po (C.10.3.6.2).
 - Detallado DMO/DES: cuantía, geometría, separación libre, recubrimiento interior base, diámetro de estribos, confinamiento y espaciamientos. Los resultados distinguen el espaciamiento geométrico del límite por área de refuerzo transversal.
 - Cortante por capacidad: momentos nominales DMO y probables DES con 1,25fy; alternativa Ω0E donde corresponde. Resistencia conservadora con **Vc = 0, φ = 0,60** y el mayor espaciamiento editado. Si existen axiales fuera del intervalo resistente, Ve permanece pendiente.
-- Columna fuerte–viga débil: ΣMnc ≥ 1,2ΣMnb en cada dirección, usando axiales concurrentes de las columnas y la reversión más exigente de capacidades nominales de vigas suministradas.
+- Columna fuerte–viga débil: ΣMnc ≥ 1,2ΣMnb en cada dirección, usando axiales concurrentes de las columnas y la reversión más exigente de capacidades nominales de las vigas en sus caras.
 
 ### Diagramas de interacción
 
@@ -99,13 +143,15 @@ La sección dispone de diagramas **P–Mx y P–My** independientes. Cada gráfi
 
 La ventana completa conserva todas las demandas. La ventana de detalle encuadra la resistencia e identifica cuántos puntos quedan fuera de ella. Seleccionar una combinación destaca sus proyecciones y actualiza el corte biaxial a su `Pu`. El corte Mx–My mantiene la misma escala en ambos ejes. La exploración de otro axial no superpone demandas con un `Pu` diferente; un axial fuera del intervalo resistente no genera un contorno ficticio.
 
+P–Mx y P–My comparten las escalas de momento y axial dentro de cada ventana. Una línea discontinua señala el límite axial de diseño. La lectura de la combinación indica cuándo el axial excede por sí solo el intervalo resistente.
+
 El límite para columnas con estribos es **φPn,max = 0,75·0,65·P₀**, según C.10.3.6.2, con `P₀ = [0,85f′c(Ag−As)+fyAs]/1000` en kN para entradas MPa/mm. La versión 0.5.1 corrige el coeficiente 0,80 usado en 0.5.0. Para la sección inicial, `P₀ = 3.769,6848 kN` y `φPn,max = 1.837,72134 kN`. El corte de la curva se obtiene por intersección con ese límite, sin trasladar puntos de mayor axial a una ordenada inferior. Los extremos de tracción y compresión puras tienen momento nulo.
 
 La tabla de estados muestra valores nominales y φ para cada eje. Las etiquetas y las tablas se redondean para facilitar la lectura; los cálculos y las comprobaciones conservan la precisión interna. Los cambios de pendiente de la curva de diseño responden al estado de deformación y a la variación de φ. Las comprobaciones uniaxiales por separado no reemplazan la verificación biaxial.
 
 ### Condiciones y alcance del análisis
 
-El análisis es de **primer orden**. Se muestran Q y Ax como diagnósticos; no se aplica automáticamente P-Δ ni amplificación Ax > 1 a los esfuerzos. El alcance no incluye análisis de segundo orden, esbeltez local, verificación de flexibilidad del diafragma, evaluación completa de irregularidades y restricciones del sistema según amenaza/uso/altura, exposición y durabilidad, comprobación completa del apoyo lateral de barras, empalmes, anclajes, tamaño de agregado, diseño de vigas y losas, cortante de nudos ni cimentaciones.
+El análisis es de **primer orden**. Se muestran Q y Ax como diagnósticos. El alcance excluye análisis de segundo orden, esbeltez local, flexibilidad del diafragma, evaluación completa de irregularidades y restricciones del sistema según amenaza/uso/altura, exposición y durabilidad, apoyo lateral de barras, empalmes mecánicos y soldados, anclaje de barras de losa, tamaño de agregado, detallado completo de vigas, diseño de losas y cimentaciones. La revisión cubre los controles de nudos DMO/DES, el desarrollo de las barras del alma en nudos DES y los traslapos en contacto de vigas según los alcances descritos.
 
 La sección es uniforme en todo el edificio. No hay perfiles independientes por columna o piso, muros, resortes de apoyo, diafragmas flexibles ni análisis modal. Las familias de carga implementadas no incluyen viento, nieve, presión de suelo, fluidos o cargas especiales de cubierta. Estas cargas y otros elementos solo quedan representados si están debidamente incorporados a las entradas aplicables. Los siete patrones de carga viva no agotan todas las distribuciones posibles.
 
@@ -213,7 +259,10 @@ La verificación continua ejecuta las pruebas, las comprobaciones de integridad 
 ### Organización
 
 ```text
-index.html                  Interfaz y fundamento normativo
+index.html                  Portada e índice normativo
+espectros.html               Interfaz y fundamento de espectros
+respuesta-sismica.html       Fuerzas sísmicas y derivas del edificio
+cargas.html                  Cargas gravitacionales y combinaciones
 estructura.html             Edificio y columnas DMO/DES
 assets/theme.js             Preferencia y cambio de tema
 assets/engine.js            Motor numérico NSR-10
@@ -223,6 +272,7 @@ assets/cases.js             Validación de casos y celdas CSV
 assets/app.js               Coordinación de la interfaz
 assets/style.css            Diseño adaptable y ambos modos
 assets/project.js           Esquema validado y geometría del proyecto
+assets/dead-loads.js        Composición de carga muerta superficial
 assets/frame.js             Pórtico 3D, cargas, solución y equilibrio
 assets/reinforcement.js     Geometría compartida de barras, estribos y ganchos
 assets/section.js           Compatibilidad, interacción y detallado
@@ -251,6 +301,12 @@ El archivo generado se mantiene fuera del formateador para conservar su reproduc
 ### Validación
 
 Las pruebas incluyen espectros y catálogo completo, compatibilidad de casos anteriores, oscilador, soluciones analíticas de barra/ménsula, equilibrio de cargas consistentes y reacciones globales, capacidad axial independiente, deformaciones y φ, flexión biaxial y convergencia angular, combinaciones y conservación de cargas gravitacionales entre DMO/DES, y regresiones de espaciamientos. La geometría de refuerzo se contrasta con radios mínimos, extensiones de ganchos, recubrimiento, ajuste de esquinas, simetría y profundidad efectiva. La revisión de navegador cubre importación/exportación, datos inválidos, actualización del modelo, temas y vistas móviles.
+
+### Contraste con MIDAS GEN NX
+
+El caso de Santa Marta se contrastó con un pórtico de 12 niveles, 247 nudos y 576 barras, con los mismos empotramientos, diafragmas, secciones y rigideces efectivas. Se ejecutaron 14 casos estáticos: carga muerta, siete patrones de carga viva, cuatro casos sísmicos con excentricidad accidental y dos casos para reconstruir los períodos de Rayleigh. El contraste independiente de las fuerzas por piso reprodujo un cortante basal de 5.645,39 kN en X y en Y.
+
+La diferencia máxima de períodos fue 2,01 × 10⁻⁷ s. En la columna 4B y la viga 4A–4B se compararon 2.016 componentes en los 12 pisos, con diferencias inferiores a 0,0011 kN·m en momentos y 0,0007 kN en fuerzas. Para el primer piso se reconstruyeron las 264 combinaciones por régimen a partir de los resultados básicos de MIDAS, incluidos ambos extremos. Las derivas del caso base fueron 3,386 % en X y 4,036 % en Y. El contraste de resistencias y detallado del Título C se realizó con casos analíticos y de equilibrio.
 
 ### Flujo de Git y GitHub
 

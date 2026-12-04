@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 0.6.0 — 2026-12-04
+
+- Portada de la herramienta con mapa colombiano de amenaza sísmica, capítulos navegables y estilos por título. Secciones independientes para sismo, cargas y concreto con el proyecto activo compartido.
+- Desglose de cargas muertas, consulta de cargas vivas por uso y distribución de cargas tributarias a vigas. Envolventes y casos concurrentes con siete patrones de carga viva.
+- Verificaciones de flexión y cortante de vigas, armado por cara del nudo y resistencias nominales y probables. Comprobaciones de nudos DMO y DES, anclajes de vigas y traslapos de vigas y columnas.
+- Selección gráfica del pórtico, la columna y el piso, con vistas 2D y 3D y proyectos exportables.
+- Contraste del pórtico de primer orden de Santa Marta con 14 casos estáticos en MIDAS GEN NX, controles analíticos de concreto y recorridos de navegador.
+
 ## 0.5.1 — 2026-11-12
 
 - Diagramas P–Mx y P–My con resistencia nominal, resistencia de diseño y demandas de todas las combinaciones; selección de combinación y ventana de resistencia.

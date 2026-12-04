@@ -87,6 +87,12 @@
     $('aa').readOnly = mode === 'city';
     $('av').readOnly = mode === 'city';
     if (mode === 'city') loadMunicipality();
+    setSectionTheme();
+  }
+  function setSectionTheme() {
+    const topic = mode === 'city' && location.hash === '#city-fields' ? 'a-4' : 'sismo';
+    document.body.dataset.topic = topic;
+    document.querySelector('.module-nav [aria-current="page"]').dataset.topic = topic;
   }
   function inputs() {
     if (mode === 'city' && !city())
@@ -124,6 +130,8 @@
     $('case-tag').textContent = 'REVISAR ENTRADAS';
     $('save-case').disabled = true;
     $('export-csv').disabled = true;
+    $('spectra-building').hidden = true;
+    $('spectra-response').hidden = true;
     $('site-summary').textContent = 'Resultados no calculados';
   }
   function update() {
@@ -147,6 +155,18 @@
       document.querySelector('.results').classList.remove('invalid');
       $('case-tag').textContent = example ? 'EJEMPLO EDITABLE' : 'CASO PERSONALIZADO';
       const item = city();
+      const buildingLink = $('spectra-building');
+      const responseLink = $('spectra-response');
+      buildingLink.hidden = mode !== 'city';
+      responseLink.hidden = buildingLink.hidden;
+      if (!buildingLink.hidden) {
+        const site = new URLSearchParams({ site: item.code, soil: p.soil, group: p.group });
+        buildingLink.href = 'cargas.html?' + site + '#cargas-proyecto';
+        responseLink.href = 'respuesta-sismica.html?' + site;
+      } else {
+        buildingLink.removeAttribute('href');
+        responseLink.removeAttribute('href');
+      }
       $('site-name').textContent =
         mode === 'city' ? `${item.name}, ${item.department}` : $('manual-name').value.trim();
       const hazard = nsr.hazard(p.aa, p.av);
@@ -526,6 +546,7 @@
     renderCharts();
     if (valid) selectPeriod(selectedT);
   });
+  window.addEventListener('hashchange', setSectionTheme);
   reset();
   const linkedSite = new URLSearchParams(window.location.search);
   const linkedCity = records.find((item) => item.code === linkedSite.get('site'));

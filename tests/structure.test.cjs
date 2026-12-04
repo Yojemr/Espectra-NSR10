@@ -40,6 +40,65 @@ test('Project imports have a closed shape and validate all numeric prerequisites
   zero.live = 0;
   assert.equal(P.validate(zero).live, 0);
 });
+test('Saved beam faces follow their beam, end and floor and feed both moment reversals at the joint', () => {
+  const p = { ...P.santaMarta(), floors: 2 };
+  const node = geometry.nodes.find((entry) => entry.key === '1:1');
+  p.selectedColumn = node.id;
+  const record = {
+    beam: '0:1|1:1',
+    node: node.key,
+    floor: 1,
+    cover: 40,
+    tie: 3,
+    top: { count: 2, bar: 4 },
+    bottom: { count: 4, bar: 6 },
+    source: 'Cuadro de armado de referencia',
+    slab: null,
+  };
+  p.beamFaces = [
+    record,
+    { ...record, beam: '1:1|2:1', top: { count: 3, bar: 6 } },
+    { ...record, node: '0:1', top: { count: 3, bar: 4 } },
+  ];
+  const imported = P.validate(JSON.parse(JSON.stringify(p)));
+  assert.deepEqual(imported.beamFaces, p.beamFaces);
+  const result = B.analyze(imported);
+  const [left, right] = ['left', 'right'].map((side) =>
+    result.faceMoments.x.find((entry) => entry.side === side),
+  );
+  assert.equal(left.method, 'calculated');
+  assert.equal(right.beam, '1:1|2:1');
+  assert.ok(right.negative > left.negative);
+  near(
+    result.regimes.DES.joint.x.beamSum,
+    Math.max(left.positive + right.negative, left.negative + right.positive),
+  );
+  assert.equal(result.regimes.DES.joint.y.beamSum, null);
+  assert.ok(
+    B.analyze({ ...imported, selectedFloor: 2 }).faceMoments.x.every(
+      (entry) => entry.method === 'pending',
+    ),
+  );
+  assert.throws(() => P.validate({ ...p, beamFaces: [record, record] }), /repetida/);
+  assert.throws(() => P.validate({ ...p, beamFaces: [{ ...record, node: '3:1' }] }), /inválida/);
+});
+test('Legacy manual joint values are preserved and remain scoped to the original node and floor', () => {
+  const p = { ...P.santaMarta(), floors: 2 };
+  delete p.beamFaces;
+  delete p.joints.at;
+  p.joints.source = 'Memoria de cálculo';
+  p.joints.x.leftPositive = 125;
+  p.joints.x.leftNegative = 150;
+  const migrated = P.validate(p);
+  assert.deepEqual(migrated.beamFaces, []);
+  assert.equal(migrated.joints.at.node, '3:1');
+  assert.equal(
+    B.analyze(migrated).faceMoments.x.find((entry) => entry.side === 'left').negative,
+    150,
+  );
+  const other = B.analyze({ ...migrated, selectedFloor: 2 });
+  assert.ok(other.faceMoments.x.every((entry) => entry.method === 'pending'));
+});
 test('Cholesky agrees with a known two-equation system; singular input is rejected', () => {
   const u = F.solve(F.factor(new Float64Array([4, 1, 1, 3]), 2), [1, 2], 2);
   near(u[0], 1 / 11);
@@ -106,6 +165,238 @@ test('Frame reactions independently reconcile all applied dead load', () => {
     near(rows[0].shear, vs);
     near(baseline.used[axis], Math.min(baseline.periods[axis], baseline.cu * baseline.ta));
   }
+});
+test('Beam load profiles partition the floor and match the loads integrated by the frame', () => {
+  const p = { ...original, x: [0, 8], y: [0, 6, 10], omitted: [] };
+  const g = P.geometry(p);
+  const interior = g.beams.find(({ a, b }) => a.y === 6 && b.y === 6);
+  const profile = F.beamLoads(p, interior);
+  assert.equal(profile.alongX, true);
+  assert.deepEqual(
+    profile.panels.map(({ breaks }) => breaks),
+    [
+      [0, 3, 5, 8],
+      [0, 2, 6, 8],
+    ],
+  );
+  assert.deepEqual(
+    profile.panels.map(({ side, area }) => [side, area]),
+    [
+      [-1, 15],
+      [1, 12],
+    ],
+  );
+  near(
+    profile.panels.reduce((sum, share) => sum + share.width(4), 0),
+    5,
+  );
+  const model = F.build(p, g);
+  const element = model.elements.find(
+    (e) => e.kind === 'beam' && e.a.floor === 1 && e.edge === interior,
+  );
+  near(-(element.loads[0][2] + element.loads[0][8]), 27 * p.dead + 8 * profile.own);
+  near(-(element.loads[1][2] + element.loads[1][8]), 27 * p.live);
+  near(
+    g.beams
+      .flatMap((edge) => F.beamLoads(p, edge).panels)
+      .reduce((sum, share) => sum + share.area, 0),
+    80,
+  );
+});
+test('Beam response closes vertical and moment equilibrium for known uniform and triangular loads', () => {
+  const uniform = F.beamResponse(
+    [
+      { x: 0, dead: 12 },
+      { x: 5, dead: 12 },
+    ],
+    { reactionA: 30, reactionB: 30, momentA: -25, momentB: -25 },
+    'dead',
+  );
+  near(uniform.loadTotal, 60);
+  near(uniform.maxMoment.x, 2.5);
+  near(uniform.maxMoment.m, 12.5);
+  near(uniform.shearError, 0);
+  near(uniform.momentError, 0);
+  const triangular = F.beamResponse(
+    [
+      { x: 0, live: 0 },
+      { x: 6, live: 6 },
+    ],
+    { reactionA: 6, reactionB: 12, momentA: 0, momentB: 0 },
+    'live',
+  );
+  near(triangular.loadTotal, 18);
+  near(triangular.maxMoment.x, Math.sqrt(12));
+  near(triangular.maxMoment.m, 4 * Math.sqrt(12));
+  near(triangular.shearError, 0);
+  near(triangular.momentError, 0);
+});
+test('Recovered beam ends reconcile with the load profiles in both frame axes', () => {
+  const p = {
+    ...original,
+    floors: 2,
+    x: [0, 8],
+    y: [0, 6, 10],
+    omitted: [],
+    selectedFloor: 1,
+    selectedColumn: 1,
+  };
+  const result = B.analyze(p, { includeBeamEnds: true });
+  for (const edge of result.geometry.beams) {
+    const profile = F.beamLoads(result.project, edge);
+    const points = F.beamLoadPoints(result.project, profile);
+    const area = profile.panels.reduce((sum, share) => sum + share.area, 0);
+    for (const ends of result.beamEnds) {
+      for (const [kind, expected] of [
+        ['dead', area * p.dead + profile.own * edge.length],
+        ['live', area * p.live],
+      ]) {
+        const response = F.beamResponse(points, ends[edge.id][kind], kind);
+        near(response.loadTotal, expected);
+        near(response.shearError, 0);
+        near(response.momentError, 0);
+      }
+    }
+  }
+  assert.equal(Object.hasOwn(baseline, 'beamEnds'), false);
+});
+test('Beam gravity combinations preserve load patterns, superposition and signed governing effects', () => {
+  const p = {
+    ...original,
+    floors: 2,
+    x: [0, 8, 14],
+    y: [0, 6, 10],
+    omitted: [],
+    selectedFloor: 1,
+    selectedColumn: 1,
+  };
+  const g = P.geometry(p);
+  const edge = g.beams.find((beam) => beam.id === '0:1|1:1');
+  const profile = F.beamLoads(p, edge);
+  const model = F.build(p, g);
+  const casesByFloor = model
+    .beamEnds()
+    .map((ends, index) => F.beamCombinations(p, edge, profile, index + 1, ends[edge.id]));
+  const deadTotal = 27 * p.dead + 8 * p.gamma * p.beamB * (p.beamH - p.slabEquivalent);
+  for (const [i, { cases, envelope, dead }] of casesByFloor.entries()) {
+    assert.equal(cases.length, 8);
+    assert.equal(cases[1].reference, 'B.2.4-2');
+    assert.equal(cases[2].patternName, 'Vanos X impares');
+    assert.equal(cases[3].patternName, 'Vanos X pares');
+    assert.equal(cases[4].patternName, 'Vanos Y impares');
+    assert.equal(cases[5].patternName, 'Vanos Y pares');
+    const activeAreas = [27, 27, 0, 15, 12, i === 0 ? 0 : 27, i === 0 ? 27 : 0];
+    near(cases[0].response.loadTotal, 1.4 * deadTotal);
+    for (const [j, area] of activeAreas.entries())
+      near(cases[j + 1].response.loadTotal, 1.2 * deadTotal + 1.6 * area * p.live);
+    assert.ok(cases.every((c) => c.balanced));
+    const sections = [];
+    for (const c of cases) {
+      for (let k = 0; k <= 80; k++) {
+        const x = k / 10;
+        const point = c.response.at(x);
+        const d = dead.at(x);
+        const l = c.live?.at(x) ?? { m: 0, v: 0 };
+        near(point.m, c.fd * d.m + c.fl * l.m);
+        near(point.v, c.fd * d.v + c.fl * l.v);
+        sections.push(point);
+      }
+    }
+    near(envelope.minM.m, Math.min(...sections.map((s) => s.m)));
+    near(envelope.maxV.v, Math.max(...sections.map((s) => s.v)));
+    near(envelope.minV.v, Math.min(...sections.map((s) => s.v)));
+    const winning = cases.find((c) => c.id === envelope.maxM.id);
+    near(envelope.maxM.m, winning.response.at(envelope.maxM.x).m);
+    assert.ok(envelope.maxM.m >= Math.max(...sections.map((s) => s.m)) - 1e-9);
+    if (envelope.maxM.x > 0 && envelope.maxM.x < edge.length)
+      near(winning.response.at(envelope.maxM.x).v, 0);
+  }
+});
+test('Beam seismic combinations close equilibrium and reduce only the orthogonal elastic effects', () => {
+  const result = B.analyze(original, { includeBeamEnds: true });
+  const p = result.project;
+  assert.equal(result.beamSchedules.length, 264);
+  assert.equal(result.beamSchedules.filter((c) => c.reference === 'B.2.4-5').length, 224);
+  assert.equal(result.beamSchedules.filter((c) => c.reference === 'B.2.4-7').length, 32);
+  for (const id of ['0:0|1:0', '1:0|1:1']) {
+    const edge = result.geometry.beams.find((beam) => beam.id === id);
+    const profile = F.beamLoads(p, edge);
+    const ends = result.beamEnds[0][id];
+    for (const end of [...ends.ex, ...ends.ey]) {
+      near(end.reactionA + end.reactionB, 0);
+      near(end.momentA + edge.length * end.reactionA, end.momentB);
+    }
+    const calculations = {};
+    for (const regime of ['DMO', 'DES']) {
+      const r = result.regimes[regime].r;
+      const calculation = F.beamCombinations(p, edge, profile, 1, ends, {
+        schedules: result.beamSchedules,
+        r,
+      });
+      const { cases, dead, envelope } = calculation;
+      assert.ok(cases.every((c) => c.balanced));
+      const gravity = F.beamCombinations(p, edge, profile, 1, ends);
+      assert.ok(envelope.maxM.m >= gravity.envelope.maxM.m);
+      assert.ok(envelope.minM.m <= gravity.envelope.minM.m);
+      assert.ok(envelope.maxV.v >= gravity.envelope.maxV.v);
+      assert.ok(envelope.minV.v <= gravity.envelope.minV.v);
+      for (const caseId of ['E-X-1--1-0-1-0', 'E09-Y--1-1-1-0']) {
+        const c = cases.find((entry) => entry.id === caseId);
+        const ex = ends.ex[c.tx],
+          ey = ends.ey[c.ty];
+        const x = edge.length * 0.43;
+        const d = dead.at(x);
+        const l = c.live?.at(x) ?? { m: 0, v: 0 };
+        const vE = c.sx * ex.reactionA + c.sy * ey.reactionA;
+        const mE = c.sx * ex.momentA + c.sy * ey.momentA + vE * x;
+        const total = c.response.at(x);
+        near(total.v, c.fd * d.v + c.fl * l.v + vE / r);
+        near(total.m, c.fd * d.m + c.fl * l.m + mE / r);
+        near(c.response.loadTotal, c.fd * dead.loadTotal + c.fl * (c.live?.loadTotal ?? 0));
+        if (caseId.startsWith('E09')) assert.equal(c.live, null);
+      }
+      calculations[regime] = calculation;
+    }
+    near(calculations.DMO.cases[1].extremes.maxM.m, calculations.DES.cases[1].extremes.maxM.m);
+    const a = calculations.DMO.cases.find((c) => c.id === 'E-X-1--1-0-1-0');
+    const b = calculations.DES.cases.find((c) => c.id === a.id);
+    const mx = edge.length / 2;
+    const expectedDifference =
+      a.elastic.at(mx).m * (1 / result.regimes.DMO.r - 1 / result.regimes.DES.r);
+    near(a.response.at(mx).m - b.response.at(mx).m, expectedDifference);
+  }
+});
+test('Two-storey gravity breakdown has full dead loads and the correct elevated seismic weights', () => {
+  const p = {
+    ...original,
+    floors: 2,
+    storyHeight: 3,
+    x: [0, 4],
+    y: [0, 6],
+    omitted: [],
+    selectedColumn: 1,
+    selectedFloor: 1,
+    dead: 4,
+    live: 2,
+    seismicLive: 0.25,
+    slabEquivalent: 0.12,
+  };
+  const result = B.analyze(p);
+  const { gravity } = result;
+  near(gravity.surfaceDead, 96);
+  near(gravity.beamDead, 54.72);
+  near(gravity.floorLive, 48);
+  near(gravity.liveForSeismicWeight, 12);
+  near(gravity.baseColumnWeight, 23.04);
+  near(gravity.totalDead, 393.6);
+  near(gravity.totalLive, 96);
+  near(gravity.levels[0].columnWeight, 46.08);
+  near(gravity.levels[1].columnWeight, 23.04);
+  near(gravity.levels[0].seismicWeight, 208.8);
+  near(gravity.levels[1].seismicWeight, 185.76);
+  near(result.weight, 394.56);
+  near(gravity.totalDead - gravity.baseColumnWeight + 0.25 * gravity.totalLive, result.weight);
+  near(gravity.totalDead, result.checks.gravityBase);
 });
 test('Concrete displacement subtracts steel volume and gives independent pure axial capacity', () => {
   const bars = S.bars(original.section, P.BARS),

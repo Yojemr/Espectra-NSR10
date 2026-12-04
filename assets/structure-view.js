@@ -150,6 +150,60 @@
       'X → · Y ↑ · columna seleccionada: ' + g.nodes.find((n) => n.id === p.selectedColumn).label,
     );
   }
+  function columnPicker(target, p, g) {
+    target.replaceChildren();
+    const x = (i) => 64 + (310 * i) / (p.x.length - 1);
+    const y = (j) => 250 - (208 * j) / (p.y.length - 1);
+    const point = (node) => {
+      const [i, j] = node.key.split(':').map(Number);
+      return [x(i), y(j)];
+    };
+    for (const panel of g.panels)
+      svg(target, 'rect', {
+        x: x(panel.i),
+        y: y(panel.j + 1),
+        width: x(panel.i + 1) - x(panel.i),
+        height: y(panel.j) - y(panel.j + 1),
+        class: 'load-pick-panel',
+      });
+    for (const beam of g.beams) line(target, point(beam.a), point(beam.b), 'load-pick-grid');
+    p.x.forEach((_, i) =>
+      svg(target, 'text', { x: x(i), y: 292, class: 'load-pick-axis' }, String(i + 1)),
+    );
+    p.y.forEach((_, j) =>
+      svg(
+        target,
+        'text',
+        { x: 21, y: y(j) + 6, class: 'load-pick-axis' },
+        String.fromCharCode(65 + j),
+      ),
+    );
+    for (const node of g.nodes) {
+      const [cx, cy] = point(node);
+      const button = svg(target, 'g', {
+        'data-column': node.id,
+        role: 'button',
+        tabindex: '0',
+        'aria-label': `Columna ${node.label}`,
+        'aria-pressed': 'false',
+      });
+      svg(button, 'rect', { x: cx - 27, y: cy - 20, width: 54, height: 40, fill: 'transparent' });
+      svg(button, 'rect', {
+        x: cx - 19,
+        y: cy - 16,
+        width: 38,
+        height: 32,
+        rx: 5,
+        class: 'load-pick-node',
+      });
+      svg(
+        button,
+        'text',
+        { x: cx, y: cy + 7, class: 'load-pick-label', 'aria-hidden': 'true' },
+        node.label,
+      );
+    }
+  }
   function drawing(target, width, height, title, unit = 'mm') {
     target.replaceChildren();
     target.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
@@ -294,6 +348,54 @@
       'c: recubrimiento a la cara exterior del estribo',
     );
   }
+  function beamSection(target, section) {
+    const { b, h, cover, hoop, top, bottom } = section;
+    const marker = drawing(target, 500, 390, 'SECCIÓN DE VIGA');
+    const scale = Math.min(245 / b, 225 / h);
+    const left = (500 - b * scale) / 2,
+      right = left + b * scale;
+    const upper = 64,
+      lower = upper + h * scale;
+    svg(target, 'rect', {
+      x: left,
+      y: upper,
+      width: b * scale,
+      height: h * scale,
+      class: 'concrete',
+    });
+    const inset = (cover + hoop.dt / 2) * scale;
+    svg(target, 'rect', {
+      x: left + inset,
+      y: upper + inset,
+      width: b * scale - 2 * inset,
+      height: h * scale - 2 * inset,
+      rx: hoop.radius * scale,
+      'stroke-width': hoop.dt * scale,
+      class: 'tie',
+    });
+    for (const row of [top, bottom])
+      for (const x of row.xs)
+        svg(target, 'circle', {
+          cx: left + x * scale,
+          cy: upper + row.depth * scale,
+          r: (row.diameter * scale) / 2,
+          class: 'bar',
+        });
+    dimension(target, [left, lower], [right, lower], `b = ${fmt(b, 2)}`, 36, marker);
+    dimension(target, [right, upper], [right, lower], `h = ${fmt(h, 2)}`, 50, marker);
+    svg(
+      target,
+      'text',
+      { x: 250, y: 351, 'text-anchor': 'middle', class: 'drawing-subtitle' },
+      `Superior ${top.count} No. ${top.bar} · Inferior ${bottom.count} No. ${bottom.bar}`,
+    );
+    svg(
+      target,
+      'text',
+      { x: 250, y: 373, 'text-anchor': 'middle', class: 'drawing-subtitle' },
+      `Estribo No. ${section.tie} · Recubrimiento ${fmt(cover, 2)} mm`,
+    );
+  }
   function elevation(target, p, detail) {
     const marker = drawing(target, 360, 430, 'ALZADO DEL TRAMO');
     const s = p.section,
@@ -406,7 +508,16 @@
       ) * power
     );
   }
-  function chart(target, xmin, xmax, ymin, ymax, xlabel, square = false) {
+  function chart(
+    target,
+    xmin,
+    xmax,
+    ymin,
+    ymax,
+    xlabel,
+    square = false,
+    ylabel = square ? 'φMny / Muy (kN·m)' : 'P (kN) · compresión +',
+  ) {
     target.replaceChildren();
     const left = square ? 90 : 75,
       right = square ? 390 : 470,
@@ -453,12 +564,7 @@
       },
       xlabel,
     );
-    svg(
-      target,
-      'text',
-      { x: left, y: 23, class: 'interaction-axis-label' },
-      square ? 'φMny / Muy (kN·m)' : 'P (kN) · compresión +',
-    );
+    svg(target, 'text', { x: left, y: 23, class: 'interaction-axis-label' }, ylabel);
     const defs = svg(target, 'defs'),
       id = target.id + '-clip';
     svg(svg(defs, 'clipPath', { id }), 'rect', {
@@ -476,33 +582,128 @@
       class: cls,
     });
   }
+  function beamPlan(target, geometry, edge, profile) {
+    target.replaceChildren();
+    const scale = Math.min(390 / geometry.width, 255 / geometry.depth);
+    const left = (500 - geometry.width * scale) / 2;
+    const base = 177 + (geometry.depth * scale) / 2;
+    const point = (x, y) => [left + x * scale, base - y * scale];
+    for (const panel of geometry.panels) {
+      const [x, y] = point(panel.x, panel.y + panel.ly);
+      svg(target, 'rect', {
+        x,
+        y,
+        width: panel.lx * scale,
+        height: panel.ly * scale,
+        class: 'beam-plan-panel',
+      });
+    }
+    for (const share of profile.panels) {
+      const points = share.breaks.map((x) =>
+        profile.alongX
+          ? point(edge.a.x + x, edge.a.y + share.side * share.width(x))
+          : point(edge.a.x + share.side * share.width(x), edge.a.y + x),
+      );
+      svg(target, 'polygon', {
+        points: points.map((p) => p.join(',')).join(' '),
+        class: 'beam-tributary',
+      });
+    }
+    for (const beam of geometry.beams) {
+      const a = point(beam.a.x, beam.a.y),
+        b = point(beam.b.x, beam.b.y);
+      line(target, a, b, beam === edge ? 'beam-selected' : 'beam-outline');
+    }
+    for (const [i, node] of [edge.a, edge.b].entries()) {
+      const [x, y] = point(node.x, node.y);
+      svg(target, 'circle', { cx: x, cy: y, r: 4, class: 'beam-end' });
+      svg(
+        target,
+        'text',
+        {
+          x: x + (profile.alongX ? (i ? 9 : -9) : 9),
+          y: y + (profile.alongX ? 5 : i ? -6 : 16),
+          'text-anchor': profile.alongX && !i ? 'end' : 'start',
+          class: 'beam-plan-label',
+        },
+        node.label,
+      );
+    }
+    for (const beam of geometry.beams) {
+      const hit = line(target, point(beam.a.x, beam.a.y), point(beam.b.x, beam.b.y), 'beam-hit');
+      hit.dataset.beam = beam.id;
+      svg(hit, 'title', {}, `${beam.a.label}–${beam.b.label}`);
+    }
+    svg(target, 'text', { x: 30, y: 344, class: 'interaction-axis-label' }, 'X →   Y ↑');
+  }
+  function beamLoadChart(target, length, points) {
+    const max = Math.max(0, ...points.flatMap(({ dead, live }) => [dead, live]));
+    const axes = chart(
+      target,
+      0,
+      length,
+      0,
+      max * 1.12 || 1,
+      'Distancia x (m)',
+      false,
+      'Carga (kN/m)',
+    );
+    for (const type of ['dead', 'live', 'own'])
+      curveLine(
+        axes.plot,
+        points.map((point) => ({ m: point.x, p: point[type] })),
+        axes,
+        `beam-series-${type}`,
+      );
+  }
+  function beamActionChart(target, length, points, action, limits) {
+    const values = limits ?? points.map((point) => point[action]);
+    const low = Math.min(0, ...values),
+      high = Math.max(0, ...values);
+    const pad = (high - low) * 0.08 || 1;
+    const shear = action === 'v';
+    const axes = chart(
+      target,
+      0,
+      length,
+      low - pad,
+      high + pad,
+      'Distancia x (m)',
+      false,
+      shear ? `Cortante ${limits ? 'Vu' : 'V'} (kN)` : `Momento ${limits ? 'Mu' : 'M'} (kN·m)`,
+    );
+    curveLine(
+      axes.plot,
+      points.map((point) => ({ m: point.x, p: point[action] })),
+      axes,
+      shear ? 'beam-series-dead' : 'beam-series-live',
+    );
+  }
   function interaction(pmX, pmY, mm, r, regime, options = {}) {
     const rows = r.regimes[regime].cases,
       selected = rows[options.caseIndex || 0],
-      demand = selected.d;
+      demand = selected.d,
+      diagrams = r.interaction.diagrams,
+      all = options.window !== 'capacity';
+    const momentMax = Math.max(
+        ...Object.values(diagrams).flatMap((diagram) => diagram.nominal.map((v) => v.m)),
+        ...(all ? rows.flatMap((c) => [Math.abs(c.d[1]), Math.abs(c.d[2])]) : [0]),
+      ),
+      pLow = Math.min(diagrams.x.pt, ...(all ? rows.map((c) => c.d[0]) : [])),
+      pHigh = Math.max(diagrams.x.po, ...(all ? rows.map((c) => c.d[0]) : [])),
+      dx = step(momentMax * 1.06),
+      dy = step((pHigh - pLow) * 1.06),
+      xmax = Math.max(dx, Math.ceil((momentMax * 1.06) / dx) * dx),
+      ymin = Math.floor((pLow * 1.04) / dy) * dy,
+      ymax = Math.ceil((pHigh * 1.04) / dy) * dy;
     const pmResults = [];
     for (const [axis, target, index] of [
       ['x', pmX, 1],
       ['y', pmY, 2],
     ]) {
-      const data = r.interaction.diagrams[axis],
-        all = options.window !== 'capacity';
-      const momentMax = Math.max(
-        ...data.nominal.map((v) => v.m),
-        ...(all ? rows.map((c) => Math.abs(c.d[index])) : [0]),
-      );
-      const pLow = Math.min(data.pt, ...(all ? rows.map((c) => c.d[0]) : [])),
-        pHigh = Math.max(data.po, ...(all ? rows.map((c) => c.d[0]) : []));
-      const dx = step(momentMax * 1.06),
-        dy = step((pHigh - pLow) * 1.06);
-      const a = chart(
-        target,
-        0,
-        Math.max(dx, Math.ceil((momentMax * 1.06) / dx) * dx),
-        Math.floor((pLow * 1.04) / dy) * dy,
-        Math.ceil((pHigh * 1.04) / dy) * dy,
-        'Momento |M' + axis + '| (kN·m)',
-      );
+      const data = diagrams[axis];
+      const a = chart(target, 0, xmax, ymin, ymax, 'Momento |M' + axis + '| (kN·m)');
+      line(a.plot, [a.x(0), a.y(data.pmax)], [a.x(xmax), a.y(data.pmax)], 'interaction-cap');
       curveLine(a.plot, data.nominal, a, 'interaction-nominal');
       curveLine(a.plot, data.design, a, 'interaction-design');
       let outside = 0;
@@ -622,5 +823,16 @@
     }
     return { pmResults, available: true, axial, sameAxial };
   }
-  root.EspectraView = Object.freeze({ fmt, model, section, elevation, interaction });
+  root.EspectraView = Object.freeze({
+    fmt,
+    model,
+    columnPicker,
+    section,
+    beamSection,
+    elevation,
+    interaction,
+    beamPlan,
+    beamLoadChart,
+    beamActionChart,
+  });
 })(globalThis);
