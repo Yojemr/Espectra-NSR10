@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f6f5f0" />
+    <meta
+      name="description"
+      content="Cargas gravitacionales y combinaciones de diseño del pórtico de Espectra NSR-10."
+    />
+    <title>Cargas · Espectra NSR-10</title>
+    <script src="assets/theme.js?v=0.6.0"></script>
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/style.css?v=0.6.0" />
+    <link rel="stylesheet" href="assets/structure.css?v=0.6.0" />
+    <link rel="stylesheet" href="assets/portal.css?v=0.6.0" />
+    <script src="data/municipios.js" defer></script>
+    <script src="assets/cases.js?v=0.6.0" defer></script>
+    <script src="assets/project.js?v=0.6.0" defer></script>
+    <script src="assets/frame.js?v=0.6.0" defer></script>
+    <script src="assets/structure-view.js?v=0.6.0" defer></script>
+    <script src="data/cargas-vivas.js?v=0.6.0" defer></script>
+    <script src="assets/dead-loads.js?v=0.6.0" defer></script>
+    <script src="assets/structure-ui.js?v=0.6.0" defer></script>
+  </head>
+  <body class="building-app loads-app" data-topic="cargas">
+    <noscript
+      ><div class="js-notice" role="alert">
+        <strong>Activa JavaScript para utilizar Espectra.</strong
+        ><span>El cálculo de cargas y combinaciones necesita JavaScript.</span>
+      </div></noscript
+    >
+    <a class="skip" href="#building-workspace">Ir a cargas</a>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Espectra, inicio"
+        ><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M3 25h5l5-18 6 21 5-13 3 10h5" /></svg
+        ><span>espectra<span class="brand-dot">.</span></span></a
+      >
+      <span class="top-caption">INGENIERÍA ESTRUCTURAL <span>/</span> COLOMBIA</span>
+      <div class="top-actions">
+        <span class="version-badge">v0.6.0</span
+        ><button type="button" id="theme-toggle" class="theme-toggle" hidden>
+          <span id="theme-label">Modo oscuro</span></button
+        ><a
+          class="code-link"
+          href="https://github.com/Yojemr/Espectra-NSR10"
+          target="_blank"
+          rel="noopener noreferrer"
+          >GitHub ↗</a
+        >
+      </div>
+    </header>
+    <nav class="module-nav" aria-label="Módulos" id="building-navigation">
+      <a href="./">Inicio</a>
+      <a href="espectros.html" data-topic="sismo">A · Sismo</a>
+      <a href="cargas.html" data-topic="cargas" aria-current="page">B · Cargas</a>
+      <a href="estructura.html" data-topic="concreto">C · Concreto</a>
+      <a href="index.html#indice-nsr">Índice NSR-10</a>
+    </nav>
+    <main class="building-main" id="building-workspace">
+      <section class="building-intro">
+        <div>
+          <p class="eyebrow">TÍTULO B · CARGAS</p>
+          <h1>Cargas del edificio</h1>
+          <p>Define las cargas gravitacionales y revisa las combinaciones del pórtico.</p>
+        </div>
+        <div class="scope-tag">
+          <strong>DATOS COMPARTIDOS</strong>
+          <span>Las páginas usan el último proyecto calculado en esta pestaña.</span>
+          <a href="respuesta-sismica.html">Consultar fuerzas y derivas</a>
+          <a href="estructura.html">Abrir Concreto</a>
+        </div>
+      </section>
+      <div class="building-tools" aria-label="Herramientas del proyecto">
+        <button type="button" id="calculate" class="primary-action">Calcular cargas</button>
+        <button type="button" id="save-project">↓ Guardar proyecto</button>
+        <button type="button" id="open-project">↑ Abrir proyecto</button>
+        <button type="button" id="export-cases" disabled>CSV de combinaciones</button>
+        <button type="button" id="reset-project">Santa Marta inicial</button>
+        <input type="file" id="project-file" accept=".json,application/json" hidden />
+      </div>
+      <p id="building-status" class="building-status" role="status" aria-live="polite">
+        Preparando el proyecto…
+      </p>
+      <div id="building-error" class="error-box" role="alert" hidden></div>
+      <div class="building-layout">
+        <aside id="cargas-proyecto" class="building-inputs panel">
+          <h2>Datos de cargas</h2>
+          <p class="reading-guide">
+            El proyecto aporta el sitio y la geometría que utiliza el análisis.
+          </p>
+          <form id="building-form" novalidate></form>
+          <p><a href="estructura.html">Consultar geometría y materiales en Concreto</a></p>
+        </aside>
+        <div class="building-results" id="building-results">
+          <section class="panel" id="portico-analisis" aria-labelledby="load-model-heading">
+            <div class="building-heading">
+              <div>
+                <p class="eyebrow">PROYECTO COMPARTIDO</p>
+                <h2 id="load-model-heading">Pórtico de análisis</h2>
+              </div>
+            </div>
+            <p id="load-project-name" class="load-project-name"></p>
+            <p id="model-caption" class="building-caption"></p>
+            <p class="reading-guide load-picker-help">
+              Elige una columna en la planta y un piso en el alzado. Las combinaciones se actualizan
+              para el tramo resaltado.
+            </p>
+            <div class="load-picker">
+              <figure>
+                <figcaption>Planta · columnas por ejes</figcaption>
+                <svg
+                  id="load-plan"
+                  viewBox="0 0 420 310"
+                  role="group"
+                  aria-label="Columnas del pórtico en planta esquemática"
+                ></svg>
+                <p class="building-caption">Esquema sin escala · X → · Y ↑</p>
+              </figure>
+              <figure>
+                <figcaption>Alzado · pisos del pórtico</figcaption>
+                <div
+                  id="load-elevation"
+                  class="load-elevation"
+                  role="group"
+                  aria-label="Pisos del pórtico"
+                ></div>
+                <p class="building-caption" id="load-elevation-hint" hidden>
+                  Desplaza el alzado para ver todos los pisos.
+                </p>
+              </figure>
+            </div>
+            <p id="load-selection" class="load-selection" role="status"></p>
+            <div class="model-selectors">
+              <label>Columna<select id="column-select"></select></label>
+              <label>Piso del tramo<select id="floor-select"></select></label>
+              <a id="site-spectrum" href="espectros.html">Ver espectros del sitio</a>
+            </div>
+          </section>
+          <div id="calculated-results" hidden>
+            <section id="desglose-gravitacional" class="panel gravity-panel">
+              <div class="building-heading">
+                <div>
+                  <p class="eyebrow">TÍTULO B · B.3 Y B.4</p>
+                  <h2>Cargas gravitacionales por piso</h2>
+                </div>
+                <a href="#cargas-proyecto">Editar cargas del proyecto</a>
+              </div>
+              <p class="reading-guide">
+                D incluye las cargas superficiales y el peso propio de vigas y columnas. La columna
+                αL muestra la parte de la carga viva incorporada al peso sísmico, según la fracción
+                ingresada para este modelo.
+              </p>
+              <dl id="gravity-totals" class="gravity-totals"></dl>
+              <p id="gravity-formula" class="result-formula"></p>
+              <p class="building-caption gravity-scroll-hint">
+                Desplaza la tabla para consultar todas las columnas.
+              </p>
+              <div
+                class="table-scroll"
+                role="region"
+                aria-label="Desglose gravitacional por piso"
+                tabindex="0"
+              >
+                <table id="gravity-table">
+                  <caption>
+                    Aportes por nivel y peso sísmico del modelo, en kN
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Piso</th>
+                      <th scope="col">D superficial</th>
+                      <th scope="col">Peso de vigas</th>
+                      <th scope="col">Columnas en el nivel</th>
+                      <th scope="col">L uniforme</th>
+                      <th scope="col">αL en W</th>
+                      <th scope="col">W del nivel</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <p class="building-caption">
+                Se concentra la mitad del peso de cada tramo de columna en cada extremo. La parte
+                asignada a la base cuenta en D y queda fuera de W. Las cargas editadas se usan como
+                entradas del modelo.
+              </p>
+            </section>
+            <section class="panel" id="combinaciones-columna">
+              <div class="building-heading">
+                <div>
+                  <p class="eyebrow">TÍTULO B · B.2</p>
+                  <h2>Combinaciones de la columna</h2>
+                </div>
+                <label
+                  >Disipación<select id="cases-regime">
+                    <option>DMO</option>
+                    <option>DES</option>
+                  </select></label
+                >
+              </div>
+              <p class="building-caption">
+                Compresión P positiva; momentos y cortantes con signo en ejes globales. Casos
+                ordenados por demanda de sección. Efectos 100/30, signos y excentricidades
+                independientes; siete patrones de carga viva.
+              </p>
+              <p class="reading-guide">
+                Cada fila conserva P, M y V de una misma combinación y extremo. Demanda/capacidad
+                &gt; 1 indica insuficiencia de la sección.
+              </p>
+              <div class="table-scroll cases-scroll">
+                <table id="column-cases">
+                  <caption>
+                    Valores concurrentes por combinación y extremo · Desplázate dentro de la tabla
+                    para ver todas las filas de la página.
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th>Caso / patrón</th>
+                      <th>Extremo</th>
+                      <th>Pu (kN)</th>
+                      <th>Mx (kN·m)</th>
+                      <th>My (kN·m)</th>
+                      <th>Vx (kN)</th>
+                      <th>Vy (kN)</th>
+                      <th>Demanda/cap.</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <div class="case-pagination">
+                <button type="button" id="cases-prev">← Anteriores</button
+                ><span id="cases-page"></span
+                ><button type="button" id="cases-next">Siguientes →</button>
+              </div>
+            </section>
+            <section class="panel beam-load-panel" id="cargas-vigas">
+              <div class="building-heading">
+                <div>
+                  <p class="eyebrow">B.1.4 · TRAYECTORIA DE CARGAS</p>
+                  <h2>Cargas de losa a vigas</h2>
+                </div>
+                <label>Viga del piso tipo<select id="beam-load-select"></select></label>
+              </div>
+              <p class="reading-guide">
+                Selecciona una viga en la planta o en la lista. Las áreas sombreadas corresponden a
+                los paneles que descargan sobre ese tramo según la idealización a 45° del modelo.
+              </p>
+              <p class="building-caption" id="beam-load-source"></p>
+              <dl class="gravity-totals" id="beam-load-totals"></dl>
+              <div class="beam-load-views">
+                <figure>
+                  <figcaption>Área aferente en planta</figcaption>
+                  <svg
+                    id="beam-plan"
+                    viewBox="0 0 500 370"
+                    role="img"
+                    aria-label="Planta del piso tipo con viga seleccionada y áreas aferentes"
+                  ></svg>
+                </figure>
+                <figure>
+                  <figcaption>Carga lineal en el tramo</figcaption>
+                  <svg
+                    id="beam-profile"
+                    viewBox="0 0 500 370"
+                    role="img"
+                    aria-label="Diagrama de cargas lineales D, L y peso propio de la viga"
+                  ></svg>
+                </figure>
+              </div>
+              <ul class="beam-load-legend" aria-label="Series de carga lineal">
+                <li class="beam-series-dead">D total</li>
+                <li class="beam-series-live">L con paneles completos</li>
+                <li class="beam-series-own">Peso propio neto</li>
+              </ul>
+              <p class="building-caption" id="beam-load-origin"></p>
+              <p class="reading-guide">
+                En cada punto, la carga de losa es la carga por m² multiplicada por el ancho
+                aferente. D incluye el peso neto de la viga. El gráfico muestra cargas nominales
+                hacia abajo y L con todos los paneles activos.
+              </p>
+              <a href="#esfuerzos-viga">Ver reacciones y esfuerzos del tramo</a>
+              <div
+                class="table-scroll"
+                role="region"
+                aria-label="Aportes de cada panel a la viga"
+                tabindex="0"
+              >
+                <table id="beam-panel-table">
+                  <caption>
+                    Aportes de los paneles al tramo
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Panel</th>
+                      <th scope="col">Área (m²)</th>
+                      <th scope="col">D de losa (kN)</th>
+                      <th scope="col">L (kN)</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <details>
+                <summary>Cargas en los cambios de pendiente</summary>
+                <div
+                  class="table-scroll"
+                  role="region"
+                  aria-label="Carga lineal en puntos del tramo"
+                  tabindex="0"
+                >
+                  <table id="beam-profile-table">
+                    <caption>
+                      Valores en los extremos y cambios de pendiente
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">x (m)</th>
+                        <th scope="col">D (kN/m)</th>
+                        <th scope="col">L (kN/m)</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </details>
+            </section>
+            <section class="panel beam-load-panel" id="esfuerzos-viga">
+              <div class="building-heading">
+                <div>
+                  <p class="eyebrow">B.1 · EQUILIBRIO DEL TRAMO</p>
+                  <h2>Reacciones, cortante y momento</h2>
+                </div>
+                <label
+                  >Carga nominal
+                  <select id="beam-action-case">
+                    <option value="dead">D · Carga muerta</option>
+                    <option value="live">L · Paneles completos</option>
+                  </select>
+                </label>
+              </div>
+              <p class="result-formula" id="beam-action-selection"></p>
+              <div class="beam-action-links">
+                <a href="#portico-analisis">Cambiar piso</a>
+                <a href="#cargas-vigas">Cambiar viga</a>
+                <a href="#combinaciones-viga">Ver combinaciones de la viga</a>
+              </div>
+              <p class="reading-guide">
+                Las reacciones verticales son las acciones de los nudos sobre la viga, positivas
+                hacia arriba. El momento positivo produce tracción inferior. Los valores
+                corresponden a la carga elegida en el pórtico continuo, del eje inicial al final.
+              </p>
+              <p id="beam-action-balance" class="building-caption" role="status"></p>
+              <div id="beam-action-results">
+                <div class="beam-load-views">
+                  <figure>
+                    <figcaption>Cortante V</figcaption>
+                    <svg
+                      id="beam-shear"
+                      viewBox="0 0 500 370"
+                      role="img"
+                      aria-label="Diagrama de cortante en el tramo"
+                    ></svg>
+                  </figure>
+                  <figure>
+                    <figcaption>Momento M</figcaption>
+                    <svg
+                      id="beam-moment"
+                      viewBox="0 0 500 370"
+                      role="img"
+                      aria-label="Diagrama de momento flector en el tramo"
+                    ></svg>
+                  </figure>
+                </div>
+                <p class="building-caption" id="beam-action-maximum"></p>
+                <div
+                  class="table-scroll"
+                  role="region"
+                  aria-label="Resultados de los extremos del tramo"
+                  tabindex="0"
+                >
+                  <table id="beam-action-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Extremo</th>
+                        <th scope="col">Rz (kN)</th>
+                        <th scope="col">V (kN)</th>
+                        <th scope="col">M (kN·m)</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+            <section class="panel beam-load-panel" id="combinaciones-viga">
+              <div class="building-heading">
+                <div>
+                  <p class="eyebrow">B.2.4 · DISEÑO POR RESISTENCIA</p>
+                  <h2>Combinaciones de carga de la viga</h2>
+                </div>
+                <label
+                  >Envolvente
+                  <select id="beam-envelope-regime">
+                    <option value="gravity">Gravitacional</option>
+                    <option value="DMO">Con sismo · DMO</option>
+                    <option value="DES">Con sismo · DES</option>
+                  </select>
+                </label>
+              </div>
+              <p class="result-formula" id="beam-gravity-selection"></p>
+              <div class="beam-action-links">
+                <a href="#portico-analisis">Cambiar piso</a>
+                <a href="#cargas-vigas">Cambiar viga</a>
+                <a id="beam-design-link" href="estructura.html#flexion-vigas"
+                  >Verificar flexión en Concreto</a
+                >
+              </div>
+              <p class="reading-guide">
+                La envolvente compara los extremos de momento y cortante de los casos analizados. La
+                distancia x se mide desde el primer eje de la viga. Selecciona un caso para
+                consultar sus diagramas y la sustitución de las acciones que intervienen.
+              </p>
+              <p id="beam-envelope-summary" class="result-formula"></p>
+              <p id="beam-seismic-status" class="building-caption" role="status" hidden></p>
+              <p id="beam-gravity-error" class="building-caption" role="status" hidden>
+                La envolvente requiere que todas las combinaciones satisfagan el equilibrio del
+                tramo.
+              </p>
+              <div id="beam-gravity-results">
+                <div
+                  class="table-scroll"
+                  role="region"
+                  aria-label="Envolvente de la viga"
+                  tabindex="0"
+                >
+                  <table id="beam-gravity-envelope">
+                    <thead>
+                      <tr>
+                        <th scope="col">Efecto</th>
+                        <th scope="col">Valor</th>
+                        <th scope="col">x (m)</th>
+                        <th scope="col">Caso y patrón</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+                <div class="building-heading beam-gravity-case-heading">
+                  <h3>Diagramas del caso</h3>
+                  <label>Caso analizado<select id="beam-gravity-case"></select></label>
+                </div>
+                <p class="result-formula" id="beam-gravity-factors"></p>
+                <p class="building-caption" id="beam-case-lateral" hidden></p>
+                <div class="beam-load-views">
+                  <figure>
+                    <figcaption>Cortante mayorado V<sub>u</sub></figcaption>
+                    <svg
+                      id="beam-gravity-shear"
+                      viewBox="0 0 500 370"
+                      role="img"
+                      aria-label="Diagrama de cortante mayorado para la combinación seleccionada"
+                    ></svg>
+                  </figure>
+                  <figure>
+                    <figcaption>Momento mayorado M<sub>u</sub></figcaption>
+                    <svg
+                      id="beam-gravity-moment"
+                      viewBox="0 0 500 370"
+                      role="img"
+                      aria-label="Diagrama de momento mayorado para la combinación seleccionada"
+                    ></svg>
+                  </figure>
+                </div>
+                <dl class="beam-gravity-math">
+                  <div>
+                    <dt>Momento máximo</dt>
+                    <dd id="beam-gravity-maxm"></dd>
+                  </div>
+                  <div>
+                    <dt>Momento mínimo</dt>
+                    <dd id="beam-gravity-minm"></dd>
+                  </div>
+                  <div>
+                    <dt>Cortante máximo</dt>
+                    <dd id="beam-gravity-maxv"></dd>
+                  </div>
+                  <div>
+                    <dt>Cortante mínimo</dt>
+                    <dd id="beam-gravity-minv"></dd>
+                  </div>
+                </dl>
+              </div>
+              <p class="building-caption">
+                Alcance · B.2.4-1 y B.2.4-2 para gravedad, y B.2.4-5 y B.2.4-7 con sismo. El modelo
+                considera siete patrones de L y conserva el factor 1,0 de L en B.2.4-5. La respuesta
+                sísmica es de primer orden, con 100/30 y excentricidad accidental ±5 %.
+              </p>
+              <a
+                href="https://cancilleria.gov.co/normograma/compilacion/docs/decreto_0092_2011.htm"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Consultar B.2.4.2 en el Decreto 092 de 2011 ↗</a
+              >
+            </section>
+          </div>
+          <section
+            class="panel dead-load-panel"
+            id="cargas-muertas"
+            aria-labelledby="dead-load-heading"
+          >
+            <p class="eyebrow">B.3 · CARGAS MUERTAS</p>
+            <h2 id="dead-load-heading">Carga muerta superficial</h2>
+            <p class="reading-guide">
+              Suma el peso de la losa y de los componentes permanentes uniformemente repartidos en
+              el piso. Ingresa el espesor y la densidad real de cada capa o su carga conocida por
+              área en planta.
+            </p>
+            <p class="result-formula">q = ρ · 9,8 · t / 10⁶ (kN/m²), con ρ en kg/m³ y t en mm</p>
+            <div id="dead-components"></div>
+            <template id="dead-component-template">
+              <fieldset class="dead-component">
+                <legend>Componente</legend>
+                <div class="dead-component-fields">
+                  <label
+                    >Nombre (opcional)
+                    <input class="dead-name" type="text" maxlength="60" placeholder="Ej. losa" />
+                  </label>
+                  <label
+                    >Fuente de la carga
+                    <select class="dead-basis">
+                      <option value="manual">Densidad ingresada</option>
+                      <option value="area">Carga por área conocida</option>
+                      <optgroup label="Referencias de la tabla B.3.2-1"></optgroup>
+                    </select>
+                  </label>
+                  <label
+                    >Densidad (kg/m³)
+                    <input class="dead-density" type="number" min="0" step="any" />
+                  </label>
+                  <label
+                    >Espesor (mm)
+                    <input class="dead-thickness" type="number" min="0" step="any" />
+                  </label>
+                  <label hidden
+                    >Carga por área (kN/m²)
+                    <input class="dead-own-load" type="number" min="0" step="any" />
+                  </label>
+                </div>
+                <div class="dead-component-footer">
+                  <span>Aporte <strong class="dead-subtotal">—</strong></span>
+                  <button type="button" class="dead-remove">Quitar componente</button>
+                </div>
+              </fieldset>
+            </template>
+            <div class="dead-component-actions">
+              <button type="button" id="dead-add">Añadir componente</button>
+              <button type="button" id="dead-apply" class="primary-action" disabled>
+                Copiar total a D
+              </button>
+            </div>
+            <dl class="gravity-totals">
+              <div>
+                <dt>D superficial calculada</dt>
+                <dd id="dead-total" aria-live="polite">—</dd>
+              </div>
+            </dl>
+            <p id="dead-message" class="building-caption" role="status"></p>
+            <p class="building-caption">
+              El pórtico suma el peso propio de vigas y columnas por separado. El espesor macizo
+              equivalente sigue siendo un dato independiente para descontar el solape de losa y
+              viga.
+            </p>
+            <a
+              href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/2titulo-b-nsr-100.pdf#page=15"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Consultar B.3.2 y tabla B.3.2-1 ↗</a
+            >
+          </section>
+          <section
+            class="panel live-load-panel"
+            id="cargas-vivas"
+            aria-labelledby="live-load-heading"
+          >
+            <p class="eyebrow">B.4 · TABLA B.4.2.1-1</p>
+            <h2 id="live-load-heading">Carga viva mínima por ocupación</h2>
+            <p class="reading-guide">
+              Consulta el mínimo para un área de piso. La carga adoptada debe cubrir la mayor carga
+              prevista para el uso y alcanzar, como mínimo, el valor de la tabla.
+            </p>
+            <label for="live-occupancy">Ocupación o uso del área</label>
+            <select id="live-occupancy">
+              <option value="">Selecciona una ocupación</option>
+            </select>
+            <dl class="gravity-totals">
+              <div>
+                <dt>Mínimo por ocupación</dt>
+                <dd id="live-minimum">—</dd>
+              </div>
+              <div>
+                <dt>L ingresada en el modelo</dt>
+                <dd id="live-entered">—</dd>
+              </div>
+            </dl>
+            <p id="live-comparison" class="building-caption" role="status"></p>
+            <button type="button" id="live-apply" disabled>Copiar mínimo a L</button>
+            <p class="building-caption">
+              El pórtico usa una sola L uniforme para todos los pisos. La consulta cubre ocupaciones
+              de piso, sin reducciones ni cargas de cubierta.
+            </p>
+            <a
+              href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/2titulo-b-nsr-100.pdf#page=21"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Consultar tabla B.4.2.1-1 ↗</a
+            >
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer class="site-footer building-footer">
+      <a class="footer-brand" href="./">espectra.</a>
+      <span class="site-credit">
+        <a href="https://github.com/Yojemr">Juan Esteban Maya Rodriguez</a>
+        <span aria-hidden="true">·</span>
+        <span class="site-version">v0.6.0</span></span
+      >
+      <a href="https://github.com/Yojemr/Espectra-NSR10" target="_blank" rel="noopener noreferrer"
+        >Repositorio</a
+      >
+    </footer>
+  </body>
+</html>

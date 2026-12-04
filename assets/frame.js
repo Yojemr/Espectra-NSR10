@@ -6,6 +6,26 @@
     a[2] * b[0] - a[0] * b[2],
     a[0] * b[1] - a[1] * b[0],
   ];
+  const livePatterns = [
+    ['Uniforme', () => true],
+    ['Vanos X impares', (panel) => panel.i % 2 === 0],
+    ['Vanos X pares', (panel) => panel.i % 2 === 1],
+    ['Vanos Y impares', (panel) => panel.j % 2 === 0],
+    ['Vanos Y pares', (panel) => panel.j % 2 === 1],
+    ['Pisos pares', (_, floor) => floor % 2 === 0],
+    ['Pisos impares', (_, floor) => floor % 2 === 1],
+  ];
+  const gravityCases = [
+    { id: 'G1', fd: 1.4, fl: 0, pattern: 0, family: '1.4D', reference: 'B.2.4-1' },
+    ...livePatterns.map((_, pattern) => ({
+      id: `G2-${pattern}`,
+      fd: 1.2,
+      fl: 1.6,
+      pattern,
+      family: '1.2D+1.6L',
+      reference: 'B.2.4-2',
+    })),
+  ];
   function stiffness(E, G, A, Iy, Iz, J, L) {
     const k = Array.from({ length: 12 }, () => new Float64Array(12));
     function block(ids, m, s) {
@@ -109,6 +129,170 @@
     }
     return f;
   }
+  function beamLoads(p, edge) {
+    const { a, b, length } = edge;
+    const alongX = a.y === b.y;
+    const own = p.gamma * p.beamB * (p.beamH - p.slabEquivalent);
+    const panels = edge.panels.map((panel) => {
+      const transverse = alongX ? panel.ly : panel.lx;
+      const depth = Math.min(length, transverse) / 2;
+      const breaks = [0, depth, length - depth, length].filter(
+        (distance, i, values) => i === 0 || distance - values[i - 1] > 1e-9,
+      );
+      const side = alongX
+        ? Math.sign(panel.y + panel.ly / 2 - a.y)
+        : Math.sign(panel.x + panel.lx / 2 - a.x);
+      return {
+        panel,
+        side,
+        breaks,
+        width: (x) => Math.min(x, length - x, transverse / 2),
+        area: depth * (length - depth),
+      };
+    });
+    return { own, panels, alongX };
+  }
+  function beamLoadPoints(p, profile, { pattern = 0, floor = 1 } = {}) {
+    const breaks = profile.panels.flatMap((share) => share.breaks).sort((a, b) => a - b);
+    const active = livePatterns[pattern][1];
+    const livePanels = profile.panels.filter((share) => active(share.panel, floor));
+    return breaks
+      .filter((x, i) => i === 0 || x - breaks[i - 1] > 1e-9)
+      .map((x) => {
+        const width = profile.panels.reduce((sum, share) => sum + share.width(x), 0);
+        const liveWidth = livePanels.reduce((sum, share) => sum + share.width(x), 0);
+        return {
+          x,
+          dead: p.dead * width + profile.own,
+          live: p.live * liveWidth,
+          own: profile.own,
+        };
+      });
+  }
+  function beamResponse(points, ends, load) {
+    function advance({ x, q, slope, v, m }, at) {
+      const dx = at - x;
+      return {
+        x: at,
+        v: v - q * dx - (slope * dx ** 2) / 2,
+        m: m + v * dx - (q * dx ** 2) / 2 - (slope * dx ** 3) / 6,
+      };
+    }
+    let state = { x: 0, v: ends.reactionA, m: ends.momentA };
+    const segments = [];
+    for (let i = 1; i < points.length; i++) {
+      const q = points[i - 1][load],
+        next = points[i];
+      const segment = { ...state, q, slope: (next[load] - q) / (next.x - state.x), right: next.x };
+      segments.push(segment);
+      state = advance(segment, segment.right);
+    }
+    const at = (x) => advance(segments.find((segment) => x <= segment.right) ?? segments.at(-1), x);
+    const end = state;
+    let maxMomentAt = end.x;
+    if (ends.reactionA <= 0) maxMomentAt = 0;
+    else if (end.v < 0) {
+      let left = 0,
+        right = end.x;
+      for (let i = 0; i < 45; i++) {
+        const middle = (left + right) / 2;
+        if (at(middle).v > 0) left = middle;
+        else right = middle;
+      }
+      maxMomentAt = (left + right) / 2;
+    }
+    return {
+      at,
+      maxMoment: at(maxMomentAt),
+      loadTotal: ends.reactionA - end.v,
+      shearError: end.v + ends.reactionB,
+      momentError: end.m - ends.momentB,
+    };
+  }
+  function beamResponseBalanced(response, ends, length) {
+    const shearScale = Math.max(1, Math.abs(ends.reactionA), Math.abs(ends.reactionB));
+    const momentScale = Math.max(
+      shearScale * length,
+      Math.abs(ends.momentA),
+      Math.abs(ends.momentB),
+    );
+    return (
+      Math.abs(response.shearError) <= 1e-8 * shearScale &&
+      Math.abs(response.momentError) <= 1e-8 * momentScale
+    );
+  }
+  function beamCombinations(
+    p,
+    edge,
+    profile,
+    floor,
+    ends,
+    { schedules = gravityCases, r = 1 } = {},
+  ) {
+    const deadPoints = beamLoadPoints(p, profile);
+    const dead = beamResponse(deadPoints, ends.dead, 'dead');
+    const byPattern = ends.patterns.map((liveEnds, pattern) => {
+      const points = pattern === 0 ? deadPoints : beamLoadPoints(p, profile, { pattern, floor });
+      return { points, response: beamResponse(points, liveEnds, 'live') };
+    });
+    const zeroLoad = [
+      { x: 0, q: 0 },
+      { x: edge.length, q: 0 },
+    ];
+    const cases = schedules.map((combination) => {
+      const { fd, fl, pattern, sx, sy, tx, ty } = combination;
+      const { points, response: live } = byPattern[pattern];
+      const liveEnds = ends.patterns[pattern];
+      const elasticEnds =
+        sx || sy
+          ? Object.fromEntries(
+              Object.keys(ends.dead).map((key) => [
+                key,
+                sx * ends.ex[tx][key] + sy * ends.ey[ty][key],
+              ]),
+            )
+          : null;
+      const weightedEnds = Object.fromEntries(
+        Object.entries(ends.dead).map(([key, value]) => [
+          key,
+          fd * value + fl * liveEnds[key] + (elasticEnds ? elasticEnds[key] / r : 0),
+        ]),
+      );
+      const response = beamResponse(
+        points.map(({ x, dead, live }) => ({ x, q: fd * dead + fl * live })),
+        weightedEnds,
+        'q',
+      );
+      const a = response.at(0),
+        b = response.at(edge.length);
+      return {
+        ...combination,
+        patternName: fl ? livePatterns[pattern][0] : 'Sin L',
+        loadPoints: points,
+        response,
+        live: fl ? live : null,
+        elastic: elasticEnds ? beamResponse(zeroLoad, elasticEnds, 'q') : null,
+        balanced: beamResponseBalanced(response, weightedEnds, edge.length),
+        extremes: { maxM: response.maxMoment, minM: a.m <= b.m ? a : b, maxV: a, minV: b },
+      };
+    });
+    const envelope = Object.fromEntries(
+      [
+        ['maxM', 'm', 1],
+        ['minM', 'm', -1],
+        ['maxV', 'v', 1],
+        ['minV', 'v', -1],
+      ].map(([key, component, sign]) => {
+        const winner = cases.reduce((best, current) =>
+          sign * current.extremes[key][component] > sign * best.extremes[key][component]
+            ? current
+            : best,
+        );
+        return [key, { id: winner.id, ...winner.extremes[key] }];
+      }),
+    );
+    return { cases, envelope, dead };
+  }
   function build(p, g) {
     const per = 3 + 3 * g.nodes.length,
       n = per * p.floors;
@@ -117,11 +301,12 @@
         'Este análisis admite hasta 900 grados de libertad reducidos. Reduce pisos o ejes.',
       );
     const K = new Float64Array(n * n),
-      vectors = Array.from({ length: 8 }, () => new Float64Array(n));
+      vectors = Array.from({ length: livePatterns.length + 1 }, () => new Float64Array(n));
     const elements = [],
       E = 4700 * Math.sqrt(p.fc) * 1000,
       G = E / (2 * (1 + p.poisson));
     const floorMass = Array.from({ length: p.floors }, () => ({ w: 0, x: 0, y: 0, j: 0 }));
+    const beamProfiles = g.beams.map((edge) => ({ edge, ...beamLoads(p, edge) }));
     function map(node, d) {
       if (node.floor === 0) return [];
       const base = (node.floor - 1) * per;
@@ -192,7 +377,7 @@
         R,
         k,
         maps,
-        loads: Array.from({ length: 8 }, () => new Float64Array(12)),
+        loads: Array.from({ length: vectors.length }, () => new Float64Array(12)),
       };
       elements.push(e);
       return e;
@@ -219,43 +404,25 @@
         mass(f, w / 2, v.x, v.y);
         mass(f - 1, w / 2, v.x, v.y);
       }
-      for (const edge of g.beams) {
+      for (const { edge, own: w, panels } of beamProfiles) {
         const a = { ...edge.a, z: f * p.storyHeight, floor: f },
           b = { ...edge.b, z: f * p.storyHeight, floor: f };
         const e = element(a, b, 'beam', { b: p.beamB, h: p.beamH, factor: p.beamFactor });
         e.edge = edge;
-        const w = p.gamma * p.beamB * (p.beamH - p.slabEquivalent);
         apply(
           e,
           0,
           transverseLoad(e.L, () => -w),
         );
         mass(f, w * e.L, (a.x + b.x) / 2, (a.y + b.y) / 2, (w * e.L ** 3) / 12);
-        for (const panel of edge.panels) {
-          const transverse = Math.abs(a.y - b.y) < 1e-8 ? panel.ly : panel.lx;
-          const breaks = [
-            0,
-            Math.min(e.L / 2, transverse / 2),
-            Math.max(e.L / 2, e.L - transverse / 2),
-            e.L,
-          ].filter((v, i, arr) => i === 0 || v - arr[i - 1] > 1e-9);
-          const width = (s) => Math.min(s, e.L - s, transverse / 2);
+        for (const { panel, breaks, width } of panels) {
           apply(
             e,
             0,
             transverseLoad(e.L, (s) => -p.dead * width(s), breaks),
           );
-          const active = [
-            true,
-            panel.i % 2 === 0,
-            panel.i % 2 === 1,
-            panel.j % 2 === 0,
-            panel.j % 2 === 1,
-            f % 2 === 0,
-            f % 2 === 1,
-          ];
-          active.forEach((v, i) => {
-            if (v)
+          livePatterns.forEach(([, active], i) => {
+            if (active(panel, f))
               apply(
                 e,
                 i + 1,
@@ -324,6 +491,32 @@
       );
       return [v[off] * (end ? -1 : 1), mg[0], mg[1], fg[0], fg[1]];
     }
+    function beamEnds(lateral) {
+      const levels = Array.from({ length: p.floors }, () => ({}));
+      for (const e of elements) {
+        if (e.kind !== 'beam') continue;
+        const actions = (u, index) => {
+          const v = recover(e, u, index);
+          return {
+            reactionA: v[2],
+            reactionB: v[8],
+            momentA: v[4],
+            momentB: -v[10],
+          };
+        };
+        const [dead, ...patterns] = solutions.map(actions);
+        levels[e.a.floor - 1][e.edge.id] = {
+          dead,
+          live: patterns[0],
+          patterns,
+          ...(lateral && {
+            ex: lateral.x.map(({ u }) => actions(u)),
+            ey: lateral.y.map(({ u }) => actions(u)),
+          }),
+        };
+      }
+      return levels;
+    }
     let residual = 0;
     for (let i = 0; i < n; i++) {
       let s = -vectors[0][i];
@@ -333,28 +526,54 @@
     const gravityBase = elements
       .filter((e) => e.kind === 'column' && e.a.floor === 0)
       .reduce((s, e) => s + actions(e, solutions[0], 0)[0], 0);
-    const expectedDead =
-      p.floors *
-      (g.area * p.dead +
-        g.beams.reduce(
-          (s, e) => s + e.length * p.gamma * p.beamB * (p.beamH - p.slabEquivalent),
-          0,
-        ) +
-        ((g.nodes.length * p.gamma * p.section.b * p.section.h) / 1e6) * p.storyHeight);
+    const surfaceDead = g.area * p.dead,
+      floorLive = g.area * p.live,
+      beamDead = beamProfiles.reduce((sum, { edge, own }) => sum + edge.length * own, 0),
+      columnStorey = ((g.nodes.length * p.gamma * p.section.b * p.section.h) / 1e6) * p.storyHeight,
+      expectedDead = p.floors * (surfaceDead + beamDead + columnStorey);
+    const gravity = {
+      surfaceDead,
+      beamDead,
+      floorLive,
+      liveForSeismicWeight: p.seismicLive * floorLive,
+      baseColumnWeight: columnStorey / 2,
+      totalDead: expectedDead,
+      totalLive: p.floors * floorLive,
+      levels: floorMass.map(({ w }, index) => ({
+        floor: index + 1,
+        columnWeight: index === p.floors - 1 ? columnStorey / 2 : columnStorey,
+        seismicWeight: w,
+      })),
+    };
     return {
       n,
       per,
       elements,
       floorMass,
       totalWeight,
+      gravity,
       solutions,
       period,
       lateral,
       actions,
+      beamEnds,
       checks: { residual, gravityBase, expectedDead, gravityError: gravityBase - expectedDead },
     };
   }
-  const api = Object.freeze({ stiffness, factor, solve, transverseLoad, build });
+  const api = Object.freeze({
+    stiffness,
+    factor,
+    solve,
+    transverseLoad,
+    beamLoads,
+    beamLoadPoints,
+    beamResponse,
+    beamResponseBalanced,
+    beamCombinations,
+    gravityCases,
+    livePatterns,
+    build,
+  });
   root.EspectraFrame = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

@@ -3,7 +3,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
-for (const page of ['index.html', 'estructura.html']) {
+const { version } = require('../package.json');
+for (const page of [
+  'index.html',
+  'espectros.html',
+  'respuesta-sismica.html',
+  'cargas.html',
+  'estructura.html',
+]) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length, 'Duplicate HTML identifiers');
@@ -15,6 +22,9 @@ for (const page of ['index.html', 'estructura.html']) {
     assert.ok(fs.existsSync(path.join(root, match[1].split('?')[0])), `Missing asset: ${match[1]}`);
   }
   assert.ok(!html.includes('\uFFFD'), `Invalid Unicode in ${page}`);
+  const footer = html.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)?.[1] ?? '';
+  assert.ok(footer.includes('Juan Esteban Maya Rodriguez'), `Missing footer authorship in ${page}`);
+  assert.ok(footer.includes(`v${version}</span>`), `Missing current footer version in ${page}`);
 }
 for (const name of fs.readdirSync(path.join(root, 'assets'))) {
   const file = path.join(root, 'assets', name);

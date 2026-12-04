@@ -1,6 +1,9 @@
 (function (root) {
   'use strict';
   const clip = (x, a, b) => Math.max(a, Math.min(b, x));
+  const beta1 = (fc) => clip(0.85 - (0.05 * (fc - 28)) / 7, 0.65, 0.85);
+  const strainPhi = (epsT, fy, es) =>
+    clip(0.65 + (0.25 * (epsT - fy / es)) / (0.005 - fy / es), 0.65, 0.9);
   const rebar =
     root.EspectraRebar || (typeof require === 'function' ? require('./reinforcement.js') : null);
   function bars(s, catalog) {
@@ -43,8 +46,7 @@
     const nx = Math.cos(angle),
       ny = Math.sin(angle),
       ext = (Math.abs(nx) * s.b) / 2 + (Math.abs(ny) * s.h) / 2,
-      beta = clip(0.85 - (0.05 * (fc - 28)) / 7, 0.65, 0.85),
-      a = beta * c;
+      a = beta1(fc) * c;
     const concrete = polygon(s, nx, ny, ext - a);
     let N = 0.85 * fc * concrete.area,
       Mx = N * concrete.y,
@@ -61,8 +63,7 @@
       epsMin = Math.min(epsMin, eps);
     }
     const epsT = Math.max(0, -epsMin),
-      epsY = fy / es,
-      phi = design ? clip(0.65 + (0.25 * (epsT - epsY)) / (0.005 - epsY), 0.65, 0.9) : 1;
+      phi = design ? strainPhi(epsT, fy, es) : 1;
     return { p: N / 1000, mx: Mx / 1e6, my: My / 1e6, phi, epsT, c, angle };
   }
   function surface(s, steel, fc, fy, es, design = true, resolution = 96) {
@@ -325,7 +326,18 @@
       avY: s.legsY * at,
     };
   }
-  const api = Object.freeze({ bars, point, surface, diagram, cut, radius, utilization, detailing });
+  const api = Object.freeze({
+    bars,
+    point,
+    surface,
+    diagram,
+    cut,
+    radius,
+    utilization,
+    detailing,
+    beta1,
+    strainPhi,
+  });
   root.EspectraSection = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

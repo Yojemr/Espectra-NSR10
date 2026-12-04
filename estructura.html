@@ -13,20 +13,36 @@
     <script type="importmap">
       { "imports": { "three": "./assets/vendor/three/three.module.js" } }
     </script>
-    <script src="assets/theme.js?v=0.5.1"></script>
+    <script src="assets/theme.js?v=0.6.0"></script>
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="assets/style.css?v=0.5.1" />
-    <link rel="stylesheet" href="assets/structure.css?v=0.5.1" />
+    <link rel="stylesheet" href="assets/style.css?v=0.6.0" />
+    <link rel="stylesheet" href="assets/structure.css?v=0.6.0" />
+    <link rel="stylesheet" href="assets/portal.css?v=0.6.0" />
     <script src="data/municipios.js" defer></script>
-    <script src="assets/engine.js?v=0.5.1" defer></script>
-    <script src="assets/cases.js?v=0.5.1" defer></script>
-    <script src="assets/project.js?v=0.5.1" defer></script>
-    <script src="assets/reinforcement.js?v=0.5.1" defer></script>
-    <script src="assets/section.js?v=0.5.1" defer></script>
-    <script src="assets/structure-view.js?v=0.5.1" defer></script>
-    <script src="assets/structure-ui.js?v=0.5.1" defer></script>
+    <script src="assets/engine.js?v=0.6.0" defer></script>
+    <script src="assets/project.js?v=0.6.0" defer></script>
+    <script src="assets/reinforcement.js?v=0.6.0" defer></script>
+    <script src="assets/section.js?v=0.6.0" defer></script>
+    <script src="assets/frame.js?v=0.6.0" defer></script>
+    <script src="assets/structure-view.js?v=0.6.0" defer></script>
+    <script src="assets/beam-flexure.js?v=0.6.0" defer></script>
+    <script src="assets/beam-shear.js?v=0.6.0" defer></script>
+    <script src="assets/beam-shear-ui.js?v=0.6.0" defer></script>
+    <script src="assets/beam-faces-ui.js?v=0.6.0" defer></script>
+    <script src="assets/beam-flexure-ui.js?v=0.6.0" defer></script>
+    <script src="assets/joint-des.js?v=0.6.0" defer></script>
+    <script src="assets/joint-des-ui.js?v=0.6.0" defer></script>
+    <script src="assets/joint-dmo.js?v=0.6.0" defer></script>
+    <script src="assets/joint-dmo-ui.js?v=0.6.0" defer></script>
+    <script src="assets/beam-anchorage.js?v=0.6.0" defer></script>
+    <script src="assets/beam-anchorage-ui.js?v=0.6.0" defer></script>
+    <script src="assets/beam-splice.js?v=0.6.0" defer></script>
+    <script src="assets/beam-splice-ui.js?v=0.6.0" defer></script>
+    <script src="assets/column-splice.js?v=0.6.0" defer></script>
+    <script src="assets/column-splice-ui.js?v=0.6.0" defer></script>
+    <script src="assets/structure-ui.js?v=0.6.0" defer></script>
   </head>
-  <body class="building-app">
+  <body class="building-app" data-topic="concreto">
     <noscript
       ><div class="js-notice" role="alert">
         <strong>Activa JavaScript para utilizar Espectra.</strong
@@ -41,7 +57,7 @@
       >
       <span class="top-caption">INGENIERÍA ESTRUCTURAL <span>/</span> COLOMBIA</span>
       <div class="top-actions">
-        <span class="version-badge">v0.5.1</span
+        <span class="version-badge">v0.6.0</span
         ><button type="button" id="theme-toggle" class="theme-toggle" hidden>
           <span id="theme-label">Modo oscuro</span></button
         ><a
@@ -53,15 +69,18 @@
         >
       </div>
     </header>
-    <nav class="module-nav" aria-label="Módulos">
-      <a href="index.html">Espectros</a
-      ><a href="estructura.html" aria-current="page">Edificio y columnas</a>
+    <nav class="module-nav" aria-label="Módulos" id="building-navigation">
+      <a href="./">Inicio</a>
+      <a href="espectros.html" data-topic="sismo">A · Sismo</a>
+      <a href="cargas.html" data-topic="cargas">B · Cargas</a>
+      <a href="#interaction-panel" data-topic="concreto" aria-current="page">C · Concreto</a>
+      <a href="index.html#indice-nsr">Índice NSR-10</a>
     </nav>
     <main class="building-main" id="building-workspace">
       <section class="building-intro">
         <div>
-          <p class="eyebrow">DEL SITIO A LA SECCIÓN</p>
-          <h1>Un edificio.<br /><span>Dos niveles de disipación.</span></h1>
+          <p class="eyebrow">TÍTULO C · CONCRETO</p>
+          <h1>Concreto estructural.<br /><span>Edificio y columnas.</span></h1>
           <p>Geometría, cargas y materiales compartidos para comparar DMO y DES.</p>
         </div>
         <div class="scope-tag">
@@ -73,7 +92,8 @@
         <button type="button" id="calculate" class="primary-action">Calcular edificio</button>
         <button type="button" id="save-project">↓ Guardar proyecto</button>
         <button type="button" id="open-project">↑ Abrir proyecto</button>
-        <button type="button" id="export-cases" disabled>CSV de combinaciones</button>
+        <a class="gravity-link" href="cargas.html#combinaciones-columna">Ver combinaciones y CSV</a>
+        <a class="gravity-link" href="respuesta-sismica.html">Ver fuerzas y derivas</a>
         <button type="button" id="reset-project">Santa Marta inicial</button>
         <input type="file" id="project-file" accept=".json,application/json" hidden />
       </div>
@@ -89,6 +109,7 @@
             resistente.
           </p>
           <form id="building-form" novalidate></form>
+          <p><a href="cargas.html#cargas-proyecto">Editar las cargas en el Título B</a></p>
         </aside>
         <div class="building-results" id="building-results">
           <section class="panel model-panel" aria-labelledby="model-heading">
@@ -109,7 +130,7 @@
             <div class="model-selectors">
               <label>Columna<select id="column-select"></select></label
               ><label>Piso del tramo<select id="floor-select"></select></label
-              ><a id="site-spectrum" href="index.html">Ver espectros del sitio ↗</a>
+              ><a id="site-spectrum" href="espectros.html">Ver espectros del sitio ↗</a>
             </div>
             <div class="webgl-tools" id="building-3d-tools" hidden>
               <button type="button" id="building-fit">Encuadrar</button
@@ -158,7 +179,7 @@
                 comparten gravedad; cambian R y el detallado.
               </p>
             </section>
-            <section class="panel">
+            <section class="panel" id="seccion-columna">
               <div class="building-heading">
                 <div>
                   <p class="eyebrow">04 / REFUERZO</p>
@@ -244,9 +265,163 @@
               </div>
               <p class="building-caption">
                 Diámetros interiores de doblado según C.7.2; ganchos de 135° con extensión ≥
-                máx.(6dₜ, 75 mm), según C.7.1.4. Anclajes, empalmes y condiciones de exposición no
-                verificados.
+                máx.(6dₜ, 75 mm), según C.7.1.4. El esquema representa el armado base de la sección.
               </p>
+              <div class="beam-action-links">
+                <a href="#empalmes-columnas">Revisar empalmes de la columna</a>
+              </div>
+            </section>
+            <section class="panel beam-flexure-panel" id="empalmes-columnas">
+              <p class="eyebrow">C.12.17 · PÓRTICOS DMO Y DES</p>
+              <h2>Empalmes por traslapo en columnas</h2>
+              <p class="reading-guide">
+                Revisa un intervalo de traslapo para la columna y el piso activos. Las distancias se
+                miden desde la cara inferior del tramo libre del modelo.
+              </p>
+              <p id="column-splice-identity" class="result-formula"></p>
+              <div class="beam-action-links">
+                <a href="#model-heading">Cambiar columna o piso</a>
+                <a href="#empalmes-vigas">Revisar empalmes de vigas</a>
+              </div>
+              <p id="column-splice-detail" class="result-formula"></p>
+              <form id="column-splice-form" novalidate>
+                <div class="flexure-fields">
+                  <label
+                    >Disipación
+                    <select id="column-splice-regime">
+                      <option>DES</option>
+                      <option>DMO</option>
+                    </select>
+                  </label>
+                  <label id="column-splice-dmo" hidden
+                    >Condición de diseño DMO
+                    <select id="column-splice-demand">
+                      <option value="tension">Tracción · clase B</option>
+                      <option value="compression">Compresión</option>
+                    </select>
+                  </label>
+                </div>
+                <label class="checkbox-field">
+                  <input id="column-splice-confirmed" type="checkbox" />
+                  <span>
+                    El detalle corresponde a barras verticales individuales, en contacto, del mismo
+                    diámetro, sin epóxico y en concreto de peso normal. La altura libre y el armado
+                    corresponden al modelo activo.
+                  </span>
+                </label>
+                <label id="column-splice-compression" class="checkbox-field" hidden>
+                  <input id="column-splice-compression-confirmed" type="checkbox" />
+                  <span>
+                    El análisis de esfuerzos confirma compresión en todas las barras empalmadas, en
+                    todo el intervalo y bajo todas las combinaciones mayoradas aplicables.
+                  </span>
+                </label>
+                <div class="flexure-fields">
+                  <label
+                    >Inicio del traslapo (mm)
+                    <input
+                      id="column-splice-start"
+                      type="number"
+                      min="-12000"
+                      max="12000"
+                      step="any"
+                    />
+                  </label>
+                  <label
+                    >Longitud del traslapo (mm)
+                    <input id="column-splice-length" type="number" min="1" max="12000" step="any" />
+                  </label>
+                </div>
+                <fieldset id="column-splice-des" class="shear-moments">
+                  <legend>Confinamiento DES en el traslapo</legend>
+                  <div class="flexure-fields">
+                    <label>
+                      Estribos cerrados y disposición de ganchos conforme a C.21.6.4.2
+                      <select id="column-splice-closed-hoops">
+                        <option value="">Sin verificar</option>
+                        <option value="yes">Sí</option>
+                        <option value="no">No</option>
+                      </select>
+                    </label>
+                    <label
+                      >Mayor separación vertical de estribos (mm)
+                      <input
+                        id="column-splice-spacing"
+                        type="number"
+                        min="1"
+                        max="12000"
+                        step="any"
+                      />
+                    </label>
+                  </div>
+                </fieldset>
+                <label
+                  >Referencia del detalle y, en compresión, del análisis de esfuerzos
+                  <input id="column-splice-source" type="text" maxlength="160" />
+                </label>
+                <div class="beam-face-tools">
+                  <button type="submit" class="primary-action">Guardar traslapo de columna</button>
+                  <button id="column-splice-remove" type="button" hidden>
+                    Quitar detalle guardado
+                  </button>
+                </div>
+              </form>
+              <p id="column-splice-status" class="building-caption" role="status"></p>
+              <p id="column-splice-state" class="building-caption"></p>
+              <p id="column-splice-diagnostic" class="building-caption" role="status"></p>
+              <div id="column-splice-results">
+                <h3>Verificación del traslapo de columna</h3>
+                <div class="splice-band" id="column-splice-diagram" aria-hidden="true">
+                  <span id="column-splice-segment" hidden></span>
+                </div>
+                <p id="column-splice-interval" class="building-caption"></p>
+                <div
+                  class="table-scroll"
+                  role="region"
+                  aria-label="Controles del empalme de columna"
+                  tabindex="0"
+                >
+                  <table id="column-splice-table" class="shear-table joint-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Control</th>
+                        <th scope="col">Provisto</th>
+                        <th scope="col">Requisito</th>
+                        <th scope="col">Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+              <p class="reading-guide">
+                Tracción clase B: máx.(300 mm, 1,3ℓ<sub>d</sub>), con ℓ<sub>d</sub> según los otros
+                casos de C.12.2.2. En DES, las franjas sombreadas delimitan la mitad central y se
+                comprueban el confinamiento y las separaciones horizontal y vertical. En DMO, el
+                esquema revisa el intervalo dentro de la luz libre y el detallado transversal se
+                comprueba en la sección de armado. La longitud en compresión se calcula sin
+                reducciones por confinamiento.
+              </p>
+              <div class="beam-action-links">
+                <a
+                  href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=257"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >NSR-10 C.12.17 ↗</a
+                >
+                <a
+                  href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=255"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >NSR-10 C.12.16 ↗</a
+                >
+                <a
+                  href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=391"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Traslapos DES ↗</a
+                >
+              </div>
             </section>
             <section class="panel" id="interaction-panel">
               <div class="building-heading">
@@ -263,10 +438,11 @@
               </div>
               <p class="reading-guide">
                 Azul: resistencia nominal. Rojo: resistencia de diseño, con φ y límite axial. Los
-                puntos son demandas de la columna y piso seleccionados. Cada proyección P–M es una
-                referencia uniaxial; la comprobación conjunta utiliza P, Mx y My concurrentes.
+                puntos son demandas de la columna y piso seleccionados. Ambos diagramas P–M
+                comparten escalas. La comprobación conjunta utiliza P, Mx y My concurrentes.
               </p>
               <div id="interaction-summary" class="interaction-summary"></div>
+              <p id="interaction-axial-check" class="reading-guide"></p>
               <div class="interaction-controls">
                 <label
                   >Ventana de las gráficas<select id="interaction-window">
@@ -279,6 +455,7 @@
               <div class="interaction-legend" aria-label="Leyenda de interacción">
                 <span><i class="legend-nominal"></i>Nominal Pn–Mn</span>
                 <span><i class="legend-design"></i>Diseño φPn–φMn</span>
+                <span><i class="legend-cap"></i>Límite axial de diseño</span>
                 <span><i class="legend-demand-x"></i>Demandas (|Mux|, Pu)</span>
                 <span><i class="legend-demand-y"></i>Demandas (|Muy|, Pu)</span>
                 <span>◇ Combinación destacada</span>
@@ -307,8 +484,8 @@
               </div>
               <p class="building-caption">
                 P positivo: compresión; P negativo: tracción. Se representan magnitudes de momento
-                por la simetría del armado. Los diagramas X e Y coinciden cuando la sección y el
-                refuerzo son iguales en ambas direcciones.
+                por la simetría del armado. En una sección con geometría y refuerzo iguales en ambos
+                ejes, las curvas resistentes coinciden y las demandas pueden diferir.
               </p>
               <div class="biaxial-view">
                 <figure>
@@ -368,113 +545,1414 @@
                 </div>
               </details>
             </section>
-            <section class="panel">
+            <section class="panel" id="nudo">
               <p class="eyebrow">06 / EQUILIBRIO DEL NUDO</p>
               <h2>Columna fuerte · viga débil</h2>
-              <p class="building-caption">
-                Ingresa magnitudes nominales Mnb en las caras del nudo superior, en kN·m, incluyendo
-                la participación de losa que corresponda. No utilices φMn. Izquierda/derecha se
-                refieren al sentido creciente del eje global. Vacío significa pendiente; cero es una
-                capacidad nula.
+              <p id="joint-identity" class="result-formula"></p>
+              <p class="reading-guide">
+                La tabla reúne los momentos nominales de las vigas que llegan al nudo superior de la
+                columna seleccionada. Selecciona una viga para editar el armado de su cara.
               </p>
-              <div id="joint-inputs" class="joint-inputs"></div>
+              <div
+                class="table-scroll"
+                role="region"
+                aria-label="Capacidades de las vigas del nudo"
+                tabindex="0"
+              >
+                <table id="joint-face-table" class="shear-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Viga</th>
+                      <th scope="col">Eje</th>
+                      <th scope="col">Mnb + (kN·m)</th>
+                      <th scope="col">|Mnb −| (kN·m)</th>
+                      <th scope="col">Fuente</th>
+                    </tr>
+                  </thead>
+
+                  <tbody></tbody>
+                </table>
+              </div>
+              <details class="beam-manual">
+                <summary>Ingresar capacidades nominales de otra fuente</summary>
+                <p id="joint-manual-status" class="building-caption"></p>
+                <p class="building-caption">
+                  Usa magnitudes en kN·m con el aporte de losa aplicable. La izquierda y la derecha
+                  corresponden a las coordenadas menor y mayor del eje indicado.
+                </p>
+                <div id="joint-inputs" class="joint-inputs"></div>
+                <button type="button" id="joint-apply">Actualizar nudo</button>
+              </details>
               <p class="result-formula">ΣMnc / (1,2 ΣMnb) ≥ 1,00</p>
               <p class="reading-guide">
                 La relación compara columnas y vigas del mismo nudo. Un valor ≥ 1 satisface esta
                 comprobación; sin capacidades de viga no es evaluable.
               </p>
               <div id="joint-results"></div>
+              <div class="beam-action-links">
+                <a href="#nudo-dmo">Ver refuerzo transversal DMO</a>
+                <a href="#nudo-des">Ver cortante y confinamiento DES</a>
+                <a href="#anclaje-vigas">Ver anclaje de vigas DES</a>
+              </div>
               <p class="building-caption">
                 Se compara ΣMnc / (1,2 ΣMnb) ≥ 1, con capacidades de columnas evaluadas al axial
                 concurrente. Esta comprobación no reemplaza el diseño de vigas ni la resistencia a
                 cortante del nudo.
               </p>
             </section>
-            <section class="panel">
-              <div class="building-heading">
-                <div>
-                  <p class="eyebrow">07 / DISTRIBUCIÓN SÍSMICA</p>
-                  <h2>Fuerzas, derivas y estabilidad</h2>
-                </div>
-                <label
-                  >Dirección<select id="force-axis">
-                    <option value="x">X</option>
-                    <option value="y">Y</option>
-                  </select></label
-                >
-              </div>
-              <p id="period-caption" class="building-caption"></p>
+            <section class="panel beam-flexure-panel" id="nudo-dmo">
+              <p class="eyebrow">C.11.10 Y C.21.3.5.12 · PÓRTICO INTERMEDIO</p>
+              <h2>Refuerzo transversal del nudo DMO</h2>
               <p class="reading-guide">
-                Wi es el peso del nivel; Fi, su fuerza; Vi, el cortante acumulado. La deriva es
-                relativa al piso; Q &gt; 0,10 indica sensibilidad a segundo orden.
+                Revisa el acero transversal del nudo superior del tramo seleccionado. En un pórtico
+                del sistema sísmico primario, el mínimo se exige incluso en una conexión confinada
+                por cuatro lados.
               </p>
-              <div class="table-scroll">
-                <table id="floor-forces">
-                  <caption>
-                    Respuesta elástica sin dividir por R; torsión accidental ±5 % con Ax = 1
-                  </caption>
+              <p id="joint-dmo-identity" class="result-formula"></p>
+              <div class="beam-action-links">
+                <a href="#model-heading">Cambiar columna o piso</a>
+                <a href="#nudo">Ver las vigas del nudo</a>
+                <a href="#nudo-des">Ver revisión DES</a>
+              </div>
+              <form id="joint-dmo-form" novalidate>
+                <fieldset class="shear-moments">
+                  <legend>Estribos dentro de la conexión</legend>
+                  <label class="checkbox-field">
+                    <input id="joint-dmo-detail" type="checkbox" />
+                    <span
+                      >El nudo pertenece al pórtico DMO principal, tiene columna rectangular con
+                      estribos cerrados y ganchos suplementarios del armado de columna cuando
+                      correspondan. Aplica concreto de peso normal y torsión despreciable.</span
+                    >
+                  </label>
+                  <div class="flexure-fields">
+                    <label
+                      >Profundidad cubierta por estribos (mm)<input
+                        id="joint-dmo-depth"
+                        type="number"
+                        min="1"
+                        max="2000"
+                        step="any"
+                    /></label>
+                    <label
+                      >Mayor separación en el nudo s (mm)<input
+                        id="joint-dmo-spacing"
+                        type="number"
+                        min="1"
+                        max="2000"
+                        step="any"
+                    /></label>
+                  </div>
+                </fieldset>
+                <fieldset class="shear-moments">
+                  <legend>Demanda de cortante por eje</legend>
+                  <p class="building-caption">
+                    Ingresa la magnitud mayorada en la sección de la columna, con el efecto de
+                    transmisión de momentos incluido. Mide d desde la fibra extrema comprimida hasta
+                    el centroide del refuerzo longitudinal en tracción. Si cambia el modelo o el
+                    armado, revisa los valores de la fuente.
+                  </p>
+                  <div class="flexure-fields">
+                    <label
+                      >Vᵤ en X (kN)<input
+                        id="joint-dmo-vu-x"
+                        type="number"
+                        min="0"
+                        max="100000"
+                        step="any"
+                    /></label>
+                    <label
+                      >d para X (mm)<input
+                        id="joint-dmo-d-x"
+                        type="number"
+                        min="1"
+                        max="2000"
+                        step="any"
+                    /></label>
+                    <label
+                      >Vᵤ en Y (kN)<input
+                        id="joint-dmo-vu-y"
+                        type="number"
+                        min="0"
+                        max="100000"
+                        step="any"
+                    /></label>
+                    <label
+                      >d para Y (mm)<input
+                        id="joint-dmo-d-y"
+                        type="number"
+                        min="1"
+                        max="2000"
+                        step="any"
+                    /></label>
+                  </div>
+                  <label
+                    >Referencia de demanda<input id="joint-dmo-source" type="text" maxlength="160"
+                  /></label>
+                </fieldset>
+                <div class="beam-face-tools">
+                  <button type="submit" id="joint-dmo-save" class="primary-action">
+                    Guardar datos del nudo
+                  </button>
+                  <button type="button" id="joint-dmo-remove" hidden>Quitar datos guardados</button>
+                </div>
+              </form>
+              <p id="joint-dmo-status" class="building-caption" role="status"></p>
+              <p id="joint-dmo-state" class="building-caption"></p>
+              <h3>Refuerzo transversal mínimo</h3>
+              <p class="result-formula">
+                Aᵥ,mín = máx.(0,062√f′c, 0,35) · b<sub>w</sub> · s / f<sub>yt</sub>
+              </p>
+              <div
+                class="table-scroll"
+                role="region"
+                aria-label="Refuerzo transversal mínimo DMO"
+                tabindex="0"
+              >
+                <table id="joint-dmo-minimum-table" class="shear-table joint-table">
                   <thead>
                     <tr>
-                      <th>Piso</th>
-                      <th>Wi (kN)</th>
-                      <th>Fi (kN)</th>
-                      <th>Vi (kN)</th>
-                      <th>Deriva (%)</th>
-                      <th>Q</th>
-                      <th>Ax estimado</th>
+                      <th scope="col">Control</th>
+                      <th scope="col">Provisto</th>
+                      <th scope="col">Límite</th>
+                      <th scope="col">Tipo</th>
+                      <th scope="col">Estado</th>
                     </tr>
                   </thead>
                   <tbody></tbody>
                 </table>
+              </div>
+              <h3>Comprobación por cortante</h3>
+              <p class="result-formula">
+                V<sub>c</sub> = 0 · φ = 0,60 · V<sub>s</sub> = A<sub>v</sub>f<sub>yt</sub>d / s
+              </p>
+              <p id="joint-dmo-scope-status" class="building-caption"></p>
+              <div
+                class="table-scroll"
+                role="region"
+                aria-label="Cortante mayorado y resistencia de estribos DMO"
+                tabindex="0"
+              >
+                <table id="joint-dmo-shear-table" class="shear-table joint-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Control</th>
+                      <th scope="col">Dirección X</th>
+                      <th scope="col">Dirección Y</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <p class="reading-guide">
+                La profundidad mínima corresponde a la viga más alta que conecta al nudo. La
+                revisión por demanda adopta el criterio conservador de resistencia solo con estribos
+                y aplica el límite de Vₛ de C.11.4.7.9. Los anclajes, empalmes e interferencias de
+                barras se comprueban por separado.
+              </p>
+              <div class="beam-action-links">
+                <a
+                  href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=215"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >NSR-10 C.11.10 ↗</a
+                >
+                <a
+                  href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=381"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >NSR-10 C.21.3.5.12 ↗</a
+                >
               </div>
             </section>
-            <section class="panel">
-              <div class="building-heading">
-                <div>
-                  <p class="eyebrow">08 / TRAZABILIDAD</p>
-                  <h2>Combinaciones de la columna</h2>
-                </div>
-                <label
-                  >Disipación<select id="cases-regime">
-                    <option>DMO</option>
-                    <option>DES</option>
-                  </select></label
-                >
-              </div>
-              <p class="building-caption">
-                Compresión P positiva; momentos y cortantes con signo en ejes globales. Casos
-                ordenados por demanda de sección. Efectos 100/30, signos y excentricidades
-                independientes; siete patrones de carga viva.
-              </p>
+            <section class="panel beam-flexure-panel" id="nudo-des">
+              <p class="eyebrow">C.21.7 · PÓRTICO ESPECIAL</p>
+              <h2>Cortante y confinamiento del nudo DES</h2>
               <p class="reading-guide">
-                Cada fila conserva P, M y V de una misma combinación y extremo. Demanda/capacidad
-                &gt; 1 indica insuficiencia de la sección.
+                Comprueba el cortante horizontal y los estribos dentro del nudo superior del tramo
+                seleccionado. Una cara cuenta como confinada si el alma de la viga cubre al menos el
+                75 % de su ancho.
               </p>
-              <div class="table-scroll cases-scroll">
-                <table id="column-cases">
-                  <caption>
-                    Valores concurrentes por combinación y extremo · Desplázate dentro de la tabla
-                    para ver todas las filas de la página.
-                  </caption>
+              <p id="joint-des-identity" class="result-formula"></p>
+              <div class="beam-action-links">
+                <a href="#model-heading">Cambiar columna o piso</a>
+                <a href="#nudo">Ver las vigas del nudo</a>
+              </div>
+              <div class="joint-des-plan" aria-label="Planta esquemática del nudo">
+                <span id="joint-des-face-y-1"></span>
+                <span id="joint-des-face-x-0"></span>
+                <strong id="joint-des-column"></strong>
+                <span id="joint-des-face-x-1"></span>
+                <span id="joint-des-face-y-0"></span>
+              </div>
+              <p id="joint-des-factor" class="result-formula"></p>
+              <p class="building-caption">
+                Las caras resaltadas cumplen el criterio geométrico de cobertura. La capacidad de
+                diseño es φVₙ = 0,85γ√f′c Aⱼ.
+              </p>
+              <div
+                class="table-scroll"
+                role="region"
+                aria-label="Dimensiones y resistencia del nudo"
+                tabindex="0"
+              >
+                <table id="joint-des-geometry-table" class="shear-table joint-table">
                   <thead>
                     <tr>
-                      <th>Caso / patrón</th>
-                      <th>Extremo</th>
-                      <th>Pu (kN)</th>
-                      <th>Mx (kN·m)</th>
-                      <th>My (kN·m)</th>
-                      <th>Vx (kN)</th>
-                      <th>Vy (kN)</th>
-                      <th>Demanda/cap.</th>
+                      <th scope="col">Eje</th>
+                      <th scope="col">bⱼ (mm)</th>
+                      <th scope="col">hⱼ (mm)</th>
+                      <th scope="col">Aⱼ (mm²)</th>
+                      <th scope="col">φVₙ (kN)</th>
                     </tr>
                   </thead>
                   <tbody></tbody>
                 </table>
               </div>
-              <div class="case-pagination">
-                <button type="button" id="cases-prev">← Anteriores</button
-                ><span id="cases-page"></span
-                ><button type="button" id="cases-next">Siguientes →</button>
+              <form id="joint-des-form" novalidate>
+                <label class="checkbox-field">
+                  <input id="joint-des-geometry" type="checkbox" />
+                  <span
+                    >Nudo monolítico DES de concreto de peso normal, vigas centradas según el modelo
+                    y sin fuerza axial en ellas.</span
+                  >
+                </label>
+                <fieldset class="shear-moments">
+                  <legend>Cortante concurrente de columna</legend>
+                  <p class="building-caption">
+                    Ingresa Vcol del equilibrio del mecanismo de cada sentido. Es positivo cuando se
+                    opone a las fuerzas de viga y negativo cuando se suma. Las parejas indican el
+                    signo de flexión en la cara del lado de menor y de mayor coordenada,
+                    respectivamente. Si cambia el armado o el modelo, verifica que Vcol siga
+                    correspondiendo al mecanismo.
+                  </p>
+                  <div class="flexure-fields">
+                    <label
+                      >X · izq. − / der. + (kN)<input
+                        id="joint-des-x-0"
+                        type="number"
+                        min="-100000"
+                        max="100000"
+                        step="any"
+                    /></label>
+                    <label
+                      >X · izq. + / der. − (kN)<input
+                        id="joint-des-x-1"
+                        type="number"
+                        min="-100000"
+                        max="100000"
+                        step="any"
+                    /></label>
+                    <label
+                      >Y · izq. − / der. + (kN)<input
+                        id="joint-des-y-0"
+                        type="number"
+                        min="-100000"
+                        max="100000"
+                        step="any"
+                    /></label>
+                    <label
+                      >Y · izq. + / der. − (kN)<input
+                        id="joint-des-y-1"
+                        type="number"
+                        min="-100000"
+                        max="100000"
+                        step="any"
+                    /></label>
+                  </div>
+                  <label
+                    >Referencia del equilibrio<input
+                      id="joint-des-source"
+                      type="text"
+                      maxlength="160"
+                  /></label>
+                </fieldset>
+                <fieldset class="shear-moments">
+                  <legend>Estribos en la altura del nudo</legend>
+                  <label class="checkbox-field">
+                    <input id="joint-des-hoops" type="checkbox" />
+                    <span
+                      >El diámetro, las ramas y la disposición del refuerzo de columna se mantienen
+                      dentro del nudo en toda la altura de las vigas.</span
+                    >
+                  </label>
+                  <label
+                    >Separación provista s (mm)<input
+                      id="joint-des-spacing"
+                      type="number"
+                      min="1"
+                      max="2000"
+                      step="any"
+                  /></label>
+                </fieldset>
+                <div class="beam-face-tools">
+                  <button type="submit" id="joint-des-save" class="primary-action">
+                    Guardar datos del nudo
+                  </button>
+                  <button type="button" id="joint-des-remove" hidden>Quitar datos guardados</button>
+                </div>
+              </form>
+              <p id="joint-des-status" class="building-caption" role="status"></p>
+              <p id="joint-des-state" class="building-caption"></p>
+              <h3>Cortante por inversión de momento</h3>
+              <p class="result-formula">Vⱼ = |ΣF − Vcol| · F = 1,25 fᵧ Aₛ</p>
+              <p id="joint-des-scope-status" class="building-caption"></p>
+              <div
+                class="table-scroll"
+                role="region"
+                aria-label="Equilibrio por inversión de momento"
+                tabindex="0"
+              >
+                <table id="joint-des-shear-table" class="shear-table joint-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Eje · signos</th>
+                      <th scope="col">ΣF (kN)</th>
+                      <th scope="col">Vcol (kN)</th>
+                      <th scope="col">Vj (kN)</th>
+                      <th scope="col">Vj / φVₙ</th>
+                      <th scope="col">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <h3>Confinamiento dentro del nudo</h3>
+              <p id="joint-des-method" class="building-caption"></p>
+              <div
+                class="table-scroll"
+                role="region"
+                aria-label="Estribos dentro del nudo"
+                tabindex="0"
+              >
+                <table id="joint-des-hoops-table" class="shear-table joint-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Control</th>
+                      <th scope="col">Provisto</th>
+                      <th scope="col">Límite</th>
+                      <th scope="col">Tipo</th>
+                      <th scope="col">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <p class="reading-guide">
+                Vⱼ / φVₙ ≤ 1 indica resistencia suficiente para el sentido mostrado. La cuantía y
+                separación de estribos se evalúan por separado. Los anclajes y el confinamiento de
+                barras de viga fuera del núcleo requieren comprobaciones propias.
+              </p>
+              <div class="beam-action-links">
+                <a
+                  href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=396"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >NSR-10 C.21.7 ↗</a
+                >
+                <a
+                  href="https://cancilleria.gov.co/normograma/compilacion/docs/decreto_0092_2011.htm"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Decreto 092 de 2011 ↗</a
+                >
+                <a
+                  href="https://nvlpubs.nist.gov/nistpubs/gcr/2016/NIST.GCR.16-917-40.pdf#page=20"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Equilibrio del nudo ↗</a
+                >
+              </div>
+            </section>
+            <section class="panel beam-flexure-panel" id="anclaje-vigas">
+              <p class="eyebrow">C.21.7.2 Y C.21.7.5 · PÓRTICO ESPECIAL</p>
+              <h2>Anclaje de vigas en nudos DES</h2>
+              <p class="reading-guide">
+                Comprueba el desarrollo en tracción y compresión de las barras del alma que terminan
+                en el nudo y la dimensión de la columna cuando las barras lo atraviesan. La vista
+                toma los diámetros de la cara de viga guardada.
+              </p>
+              <p id="anchorage-identity" class="result-formula"></p>
+              <div class="beam-action-links">
+                <a href="#model-heading">Cambiar columna o piso</a>
+                <a href="#nudo-des">Ver cortante y confinamiento DES</a>
+                <a id="anchorage-open-face" href="#caras-viga">Editar el armado de esta cara</a>
+                <a href="#empalmes-vigas">Revisar traslapos</a>
+              </div>
+              <div class="flexure-selectors">
+                <label>Viga que llega al nudo<select id="anchorage-beam"></select></label>
+              </div>
+              <p id="anchorage-geometry" class="result-formula"></p>
+              <p id="anchorage-missing" class="building-caption" hidden>
+                El cálculo requiere una cara con armado válido guardado en esta viga y piso.
+              </p>
+              <form id="anchorage-form" novalidate hidden>
+                <label class="checkbox-field">
+                  <input id="anchorage-confirmed" type="checkbox" />
+                  <span
+                    >Pórtico monolítico DES, concreto de peso normal y barras corrugadas sin epóxico
+                    ni paquetes. Cada grupo comparte el detalle indicado.</span
+                  >
+                </label>
+                <p class="building-caption">
+                  Mide desde la cara del nudo. Para el gancho, la longitud termina en la tangente
+                  exterior del doblez, perpendicular a la barra. En una barra recta, el espesor de
+                  concreto fresco corresponde a una sola operación de vaciado. Para compresión mide
+                  únicamente la longitud recta embebida, hasta antes del doblez si hay gancho.
+                </p>
+                <fieldset class="shear-moments">
+                  <legend>Barras superiores · <span id="anchorage-top-bar"></span></legend>
+                  <label
+                    >Tipo de detalle
+                    <select id="anchorage-top-type">
+                      <option value="">Sin verificar</option>
+                      <option value="hook">Gancho de 90°</option>
+                      <option value="straight">Barra recta que termina</option>
+                      <option value="through">Barra pasante</option>
+                    </select>
+                  </label>
+                  <div id="anchorage-top-common" class="flexure-fields" hidden>
+                    <label
+                      ><span id="anchorage-top-length-label"></span
+                      ><input
+                        id="anchorage-top-length"
+                        type="number"
+                        min="1"
+                        max="30000"
+                        step="any"
+                    /></label>
+                    <label
+                      ><span id="anchorage-top-placement-label"></span>
+                      <select id="anchorage-top-placement">
+                        <option value="">Sin verificar</option>
+                        <option value="yes">Sí</option>
+                        <option value="no">No</option>
+                      </select>
+                    </label>
+                    <label
+                      >Longitud recta en compresión (mm)<input
+                        id="anchorage-top-compression"
+                        type="number"
+                        min="1"
+                        max="30000"
+                        step="any"
+                    /></label>
+                  </div>
+                  <div id="anchorage-top-hook" class="flexure-fields" hidden>
+                    <label
+                      >Diámetro interior del doblez (mm)<input
+                        id="anchorage-top-bend"
+                        type="number"
+                        min="1"
+                        max="30000"
+                        step="any"
+                    /></label>
+                    <label
+                      >Extensión recta del gancho (mm)<input
+                        id="anchorage-top-tail"
+                        type="number"
+                        min="1"
+                        max="30000"
+                        step="any"
+                    /></label>
+                  </div>
+                  <div id="anchorage-top-straight" class="flexure-fields" hidden>
+                    <label
+                      >Longitud dentro del núcleo (mm)<input
+                        id="anchorage-top-inside"
+                        type="number"
+                        min="0"
+                        max="30000"
+                        step="any"
+                    /></label>
+                    <label
+                      >Concreto fresco bajo la barra (mm)<input
+                        id="anchorage-top-pour"
+                        type="number"
+                        min="0"
+                        max="30000"
+                        step="any"
+                    /></label>
+                  </div>
+                </fieldset>
+                <fieldset class="shear-moments">
+                  <legend>Barras inferiores · <span id="anchorage-bottom-bar"></span></legend>
+                  <label
+                    >Tipo de detalle
+                    <select id="anchorage-bottom-type">
+                      <option value="">Sin verificar</option>
+                      <option value="hook">Gancho de 90°</option>
+                      <option value="straight">Barra recta que termina</option>
+                      <option value="through">Barra pasante</option>
+                    </select>
+                  </label>
+                  <div id="anchorage-bottom-common" class="flexure-fields" hidden>
+                    <label
+                      ><span id="anchorage-bottom-length-label"></span
+                      ><input
+                        id="anchorage-bottom-length"
+                        type="number"
+                        min="1"
+                        max="30000"
+                        step="any"
+                    /></label>
+                    <label
+                      ><span id="anchorage-bottom-placement-label"></span>
+                      <select id="anchorage-bottom-placement">
+                        <option value="">Sin verificar</option>
+                        <option value="yes">Sí</option>
+                        <option value="no">No</option>
+                      </select>
+                    </label>
+                    <label
+                      >Longitud recta en compresión (mm)<input
+                        id="anchorage-bottom-compression"
+                        type="number"
+                        min="1"
+                        max="30000"
+                        step="any"
+                    /></label>
+                  </div>
+                  <div id="anchorage-bottom-hook" class="flexure-fields" hidden>
+                    <label
+                      >Diámetro interior del doblez (mm)<input
+                        id="anchorage-bottom-bend"
+                        type="number"
+                        min="1"
+                        max="30000"
+                        step="any"
+                    /></label>
+                    <label
+                      >Extensión recta del gancho (mm)<input
+                        id="anchorage-bottom-tail"
+                        type="number"
+                        min="1"
+                        max="30000"
+                        step="any"
+                    /></label>
+                  </div>
+                  <div id="anchorage-bottom-straight" class="flexure-fields" hidden>
+                    <label
+                      >Longitud dentro del núcleo (mm)<input
+                        id="anchorage-bottom-inside"
+                        type="number"
+                        min="0"
+                        max="30000"
+                        step="any"
+                    /></label>
+                    <label
+                      >Concreto fresco bajo la barra (mm)<input
+                        id="anchorage-bottom-pour"
+                        type="number"
+                        min="0"
+                        max="30000"
+                        step="any"
+                    /></label>
+                  </div>
+                </fieldset>
+                <label
+                  >Referencia del detalle<input id="anchorage-source" type="text" maxlength="160"
+                /></label>
+                <div class="beam-face-tools">
+                  <button type="submit" id="anchorage-save" class="primary-action">
+                    Guardar detalle de anclaje
+                  </button>
+                  <button type="button" id="anchorage-remove" hidden>
+                    Quitar detalle guardado
+                  </button>
+                </div>
+              </form>
+              <p id="anchorage-status" class="building-caption" role="status"></p>
+              <p id="anchorage-state" class="building-caption"></p>
+              <p id="anchorage-check-status" class="building-caption" role="status"></p>
+              <div id="anchorage-results" hidden>
+                <h3>Verificación por grupo</h3>
+                <p class="result-formula">
+                  ℓ<sub>dh</sub> = máx.(8d<sub>b</sub>, 150 mm, f<sub>y</sub>d<sub>b</sub> /
+                  (5,4√f′c))
+                </p>
+                <div
+                  class="table-scroll"
+                  role="region"
+                  aria-label="Desarrollo de refuerzo por grupo de barras"
+                  tabindex="0"
+                >
+                  <table id="anchorage-table" class="shear-table joint-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Capa</th>
+                        <th scope="col">Control</th>
+                        <th scope="col">Provisto</th>
+                        <th scope="col">Mínimo</th>
+                        <th scope="col">Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+              <p class="reading-guide">
+                Las barras rectas que terminan en el nudo requieren 2,5ℓ<sub>dh</sub> o
+                3,25ℓ<sub>dh</sub>, según el vaciado bajo la barra. La porción requerida fuera del
+                núcleo se incrementa por 1,60. La barra pasante se compara con 20d<sub>b</sub>. El
+                desarrollo en compresión usa el mínimo básico de C.12.3, sin reducciones. El anclaje
+                del refuerzo de losa se verifica según su trayectoria.
+              </p>
+              <div class="beam-action-links">
+                <a
+                  href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=233"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Compresión C.12.3 ↗</a
+                >
+                <a
+                  href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=398"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >NSR-10 C.21.7.5 ↗</a
+                >
+                <a
+                  href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=396"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >NSR-10 C.21.7.2 ↗</a
+                >
+                <a
+                  href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=103"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Ganchos y dobleces C.7 ↗</a
+                >
+              </div>
+            </section>
+            <section class="panel beam-flexure-panel" id="empalmes-vigas">
+              <p class="eyebrow">C.12.15 · PÓRTICOS DMO Y DES</p>
+              <h2>Empalmes por traslapo en vigas</h2>
+              <p class="reading-guide">
+                Comprueba un traslapo clase B en tracción con las barras del alma de la cara
+                seleccionada. Mide el inicio del traslapo desde esa cara hacia el otro extremo de la
+                luz libre.
+              </p>
+              <p id="splice-identity" class="result-formula"></p>
+              <div class="beam-action-links">
+                <a href="#anclaje-vigas">Cambiar la viga de esta cara</a>
+                <a href="#model-heading">Cambiar columna o piso</a>
+              </div>
+              <p id="splice-detail" class="result-formula"></p>
+              <p id="splice-missing" class="building-caption" hidden>
+                El cálculo requiere un armado válido guardado en la cara seleccionada.
+              </p>
+              <form id="splice-form" novalidate hidden>
+                <div class="flexure-fields">
+                  <label
+                    >Disipación<select id="splice-regime">
+                      <option value="DES">DES</option>
+                      <option value="DMO">DMO</option>
+                    </select></label
+                  >
+                  <label
+                    >Capa de barras<select id="splice-layer">
+                      <option value="top">Superior</option>
+                      <option value="bottom">Inferior</option>
+                    </select></label
+                  >
+                </div>
+                <label class="checkbox-field">
+                  <input id="splice-confirmed" type="checkbox" />
+                  <span
+                    >Traslapo en contacto de barras individuales del mismo diámetro, sin epóxico, en
+                    concreto de peso normal. El diámetro guardado corresponde al detalle del
+                    empalme.</span
+                  >
+                </label>
+                <div class="flexure-fields">
+                  <label
+                    >Inicio desde la cara seleccionada (mm)<input
+                      id="splice-start"
+                      type="number"
+                      min="-30000"
+                      max="30000"
+                      step="any"
+                  /></label>
+                  <label
+                    >Longitud del traslapo (mm)<input
+                      id="splice-length"
+                      type="number"
+                      min="1"
+                      max="30000"
+                      step="any"
+                  /></label>
+                  <label
+                    >Espesor de concreto fresco vaciado bajo la barra (mm)<input
+                      id="splice-pour"
+                      type="number"
+                      min="0"
+                      max="30000"
+                      step="any"
+                  /></label>
+                </div>
+                <fieldset id="splice-des" class="shear-moments">
+                  <legend>Ubicación y confinamiento DES</legend>
+                  <div class="flexure-fields">
+                    <label
+                      >Fuera de zonas de fluencia por flexión<select id="splice-awayFromYield">
+                        <option value="">Sin verificar</option>
+                        <option value="yes">Sí</option>
+                        <option value="no">No</option>
+                      </select></label
+                    >
+                    <label
+                      >Estribos cerrados de confinamiento en todo el traslapo<select
+                        id="splice-closedHoops"
+                      >
+                        <option value="">Sin verificar</option>
+                        <option value="yes">Sí</option>
+                        <option value="no">No</option>
+                      </select></label
+                    >
+                    <label
+                      >Peralte efectivo d (mm)<input
+                        id="splice-effectiveDepth"
+                        type="number"
+                        min="1"
+                        max="30000"
+                        step="any"
+                    /></label>
+                    <label
+                      >Mayor separación de estribos (mm)<input
+                        id="splice-hoopSpacing"
+                        type="number"
+                        min="1"
+                        max="30000"
+                        step="any"
+                    /></label>
+                  </div>
+                </fieldset>
+                <label
+                  >Referencia del detalle<input id="splice-source" type="text" maxlength="160"
+                /></label>
+                <div class="beam-face-tools">
+                  <button id="splice-save" type="submit" class="primary-action">
+                    Guardar traslapo
+                  </button>
+                  <button id="splice-remove" type="button" hidden>Quitar detalle guardado</button>
+                </div>
+              </form>
+              <p id="splice-status" class="building-caption" role="status"></p>
+              <p id="splice-state" class="building-caption"></p>
+              <p id="splice-diagnostic" class="building-caption" role="status"></p>
+              <div id="splice-results" hidden>
+                <h3>Verificación del traslapo</h3>
+                <div class="splice-band" id="splice-diagram" aria-hidden="true">
+                  <span id="splice-segment" hidden></span>
+                </div>
+                <p id="splice-interval" class="building-caption"></p>
+                <div
+                  class="table-scroll"
+                  role="region"
+                  aria-label="Controles del empalme por traslapo"
+                  tabindex="0"
+                >
+                  <table id="splice-table" class="shear-table joint-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Control</th>
+                        <th scope="col">Provisto</th>
+                        <th scope="col">Requisito</th>
+                        <th scope="col">Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+              <p class="reading-guide">
+                La longitud mínima de clase B es máx.(300 mm, 1,3ℓ<sub>d</sub>), con ℓ<sub>d</sub>
+                según los otros casos de C.12.2.2. En DES, el intervalo excluye 2h junto a cada cara
+                y la separación límite es mín.(d/4, 100 mm). En DMO, el traslapo queda fuera del
+                nudo y el detallado transversal de la viga se verifica en Cortante.
+              </p>
+              <div class="beam-action-links">
+                <a
+                  href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=252"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >NSR-10 C.12.15 ↗</a
+                >
+                <a
+                  href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=378"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Traslapos DMO ↗</a
+                >
+                <a
+                  href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=385"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Traslapos DES ↗</a
+                >
+              </div>
+            </section>
+            <section class="panel beam-flexure-panel" id="flexion-vigas">
+              <p class="eyebrow">C.9 Y C.10 · RESISTENCIA POR FLEXIÓN</p>
+              <h2>Flexión de vigas rectangulares</h2>
+              <p class="reading-guide">
+                Revisa la capacidad con una hilera superior y una inferior. La demanda procede de la
+                envolvente de B.2 para la viga y el piso elegidos. El acero inferior resiste el
+                momento positivo y el superior el negativo.
+              </p>
+              <div class="flexure-selectors">
+                <label>Viga<select id="flexure-beam"></select></label>
+                <label
+                  >Envolvente de B.2
+                  <select id="flexure-regime">
+                    <option value="gravity">Gravitacional</option>
+                    <option value="DMO">Con sismo · DMO</option>
+                    <option value="DES">Con sismo · DES</option>
+                  </select>
+                </label>
+              </div>
+              <p class="result-formula" id="flexure-source"></p>
+              <div class="beam-action-links">
+                <a id="flexure-loads" href="cargas.html#combinaciones-viga"
+                  >Ver envolvente en Cargas</a
+                >
+                <a href="#model-heading">Cambiar piso</a>
+                <a href="#caras-viga">Editar caras del nudo</a>
+                <a href="#cortante-vigas">Ver cortante</a>
+              </div>
+              <dl class="flexure-demand">
+                <div>
+                  <dt>Mu positivo</dt>
+                  <dd id="flexure-demand-positive">—</dd>
+                </div>
+                <div>
+                  <dt>Mu negativo</dt>
+                  <dd id="flexure-demand-negative">—</dd>
+                </div>
+              </dl>
+              <p class="building-caption" id="flexure-demand-status" role="status"></p>
+              <div class="flexure-work">
+                <div class="flexure-inputs">
+                  <h3>Armado de la sección</h3>
+                  <p class="result-formula" id="flexure-section-data"></p>
+                  <form id="flexure-reinforcement">
+                    <div class="flexure-fields">
+                      <label
+                        >Recubrimiento al estribo (mm)
+                        <input id="flexure-cover" type="number" min="0" step="any" />
+                      </label>
+                      <label
+                        >Estribo No.
+                        <select id="flexure-tie">
+                          <option value="">Elige el diámetro</option>
+                          <option>3</option>
+                          <option>4</option>
+                          <option>5</option>
+                          <option>6</option>
+                          <option>7</option>
+                          <option>8</option>
+                        </select>
+                      </label>
+                      <label
+                        >Cantidad de barras superiores
+                        <input id="flexure-top-count" type="number" min="1" max="60" step="1" />
+                      </label>
+                      <label
+                        >Barra superior No.
+                        <select id="flexure-top-bar">
+                          <option value="">Elige el diámetro</option>
+                          <option>3</option>
+                          <option>4</option>
+                          <option>5</option>
+                          <option>6</option>
+                          <option>7</option>
+                          <option>8</option>
+                          <option>9</option>
+                          <option>10</option>
+                          <option>11</option>
+                        </select>
+                      </label>
+                      <label
+                        >Cantidad de barras inferiores
+                        <input id="flexure-bottom-count" type="number" min="1" max="60" step="1" />
+                      </label>
+                      <label
+                        >Barra inferior No.
+                        <select id="flexure-bottom-bar">
+                          <option value="">Elige el diámetro</option>
+                          <option>3</option>
+                          <option>4</option>
+                          <option>5</option>
+                          <option>6</option>
+                          <option>7</option>
+                          <option>8</option>
+                          <option>9</option>
+                          <option>10</option>
+                          <option>11</option>
+                        </select>
+                      </label>
+                    </div>
+                  </form>
+                  <p id="flexure-status" class="building-caption" role="status"></p>
+                </div>
+                <svg
+                  id="flexure-drawing"
+                  viewBox="0 0 500 390"
+                  role="img"
+                  aria-label="Sección de viga acotada con estribo y refuerzo longitudinal"
+                  hidden
+                ></svg>
+              </div>
+              <div
+                id="flexure-capacity"
+                class="table-scroll"
+                role="region"
+                aria-label="Resistencia a flexión por sentido"
+                tabindex="0"
+                hidden
+              >
+                <table id="flexure-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Comprobación</th>
+                      <th scope="col">Positivo</th>
+                      <th scope="col">Negativo</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <p class="reading-guide">
+                Demanda/capacidad ≤ 1 indica resistencia a flexión suficiente. Los controles
+                adicionales comparan εt con 0,004, As con el mínimo general y el espacio libre con
+                el mínimo de C.7.6.1.
+              </p>
+              <p class="building-caption">
+                Alcance · sección rectangular, flexión uniaxial con N = 0 y demanda entre ejes.
+                Capacidad sin aporte de losa. Cortante, anclajes, recubrimiento por exposición,
+                tamaño del agregado y detallado sísmico quedan fuera de esta comprobación.
+              </p>
+              <a
+                href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=150"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Consultar C.10 en la NSR-10 ↗</a
+              >
+            </section>
+            <section class="panel beam-flexure-panel" id="caras-viga">
+              <p class="eyebrow">C.21 · RESISTENCIA EN CARAS DE NUDO</p>
+              <h2>Momentos resistentes en caras de nudo</h2>
+              <p class="reading-guide">
+                Registra el armado desarrollado en cada extremo. Mnb alimenta la verificación
+                columna fuerte–viga débil y el cortante DMO. En DES, el cortante usa Mpr.
+              </p>
+              <p id="face-identity" class="result-formula"></p>
+              <div class="beam-action-links">
+                <a href="#flexion-vigas">Cambiar viga</a>
+                <a href="#model-heading">Cambiar piso</a>
+                <a href="#nudo" id="face-joint">Ver nudo de esta cara</a>
+                <a href="#cortante-vigas">Ver cortante</a>
+              </div>
+              <form id="face-form" novalidate>
+                <div class="flexure-fields beam-face-selection">
+                  <label>Cara de la viga<select id="face-node"></select></label>
+                  <label
+                    >Sección eficaz
+                    <select id="face-shape">
+                      <option value="">Elige la sección</option>
+                      <option value="rectangular">Rectangular</option>
+                      <option value="slab">Con ala eficaz de losa</option>
+                    </select>
+                  </label>
+                </div>
+                <fieldset class="shear-moments">
+                  <legend>Armado del alma</legend>
+                  <div class="beam-face-tools">
+                    <button type="button" id="face-copy" disabled>Copiar armado de Flexión</button>
+                  </div>
+                  <div class="flexure-fields">
+                    <label
+                      >Recubrimiento al estribo (mm)<input
+                        id="face-cover"
+                        type="number"
+                        min="0"
+                        step="any"
+                    /></label>
+                    <label
+                      >Estribo No.<select id="face-tie">
+                        <option value="">Elige el diámetro</option>
+                        <option>3</option>
+                        <option>4</option>
+                        <option>5</option>
+                        <option>6</option>
+                        <option>7</option>
+                        <option>8</option>
+                      </select></label
+                    >
+                    <label
+                      >Cantidad de barras superiores<input
+                        id="face-top-count"
+                        type="number"
+                        min="1"
+                        max="60"
+                        step="1"
+                    /></label>
+                    <label
+                      >Barra superior No.<select id="face-top-bar">
+                        <option value="">Elige el diámetro</option>
+                        <option>3</option>
+                        <option>4</option>
+                        <option>5</option>
+                        <option>6</option>
+                        <option>7</option>
+                        <option>8</option>
+                        <option>9</option>
+                        <option>10</option>
+                        <option>11</option>
+                      </select></label
+                    >
+                    <label
+                      >Cantidad de barras inferiores<input
+                        id="face-bottom-count"
+                        type="number"
+                        min="1"
+                        max="60"
+                        step="1"
+                    /></label>
+                    <label
+                      >Barra inferior No.<select id="face-bottom-bar">
+                        <option value="">Elige el diámetro</option>
+                        <option>3</option>
+                        <option>4</option>
+                        <option>5</option>
+                        <option>6</option>
+                        <option>7</option>
+                        <option>8</option>
+                        <option>9</option>
+                        <option>10</option>
+                        <option>11</option>
+                      </select></label
+                    >
+                  </div>
+                </fieldset>
+                <fieldset id="face-slab" class="shear-moments" hidden>
+                  <legend>Ala eficaz de losa</legend>
+                  <p class="building-caption">
+                    Ingresa el ancho total eficaz según C.8.12, incluido el alma, y el espesor real
+                    del ala. Cuenta únicamente las barras paralelas fuera del alma que estén
+                    desarrolladas en esta cara. Se admite una sola hilera de igual diámetro.
+                  </p>
+                  <div class="flexure-fields">
+                    <label
+                      >Ancho total eficaz (mm)<input
+                        id="face-slab-width"
+                        type="number"
+                        min="0"
+                        step="any"
+                    /></label>
+                    <label
+                      >Espesor real del ala (mm)<input
+                        id="face-slab-thickness"
+                        type="number"
+                        min="0"
+                        step="any"
+                    /></label>
+                    <label
+                      >Barras desarrolladas fuera del alma<input
+                        id="face-slab-count"
+                        type="number"
+                        min="0"
+                        max="400"
+                        step="1"
+                    /></label>
+                  </div>
+                  <div id="face-slab-steel" class="flexure-fields" hidden>
+                    <label
+                      >Barra de losa No.<select id="face-slab-bar">
+                        <option value="">Elige el diámetro</option>
+                        <option>3</option>
+                        <option>4</option>
+                        <option>5</option>
+                        <option>6</option>
+                        <option>7</option>
+                        <option>8</option>
+                        <option>9</option>
+                        <option>10</option>
+                        <option>11</option>
+                      </select></label
+                    >
+                    <label
+                      >Centroide desde la cara superior (mm)<input
+                        id="face-slab-depth"
+                        type="number"
+                        min="0"
+                        step="any"
+                    /></label>
+                  </div>
+                </fieldset>
+                <label
+                  >Referencia del armado<input id="face-source" type="text" maxlength="160"
+                /></label>
+                <label class="checkbox-field">
+                  <input id="face-confirmed" type="checkbox" />
+                  <span
+                    >La geometría eficaz y el acero desarrollado corresponden a esta cara. Aplica
+                    flexión uniaxial con axial nulo y los materiales del proyecto.</span
+                  >
+                </label>
+                <div class="beam-face-tools">
+                  <button id="face-save" class="primary-action" type="submit">
+                    Guardar armado de la cara
+                  </button>
+                  <button id="face-remove" type="button" hidden>Quitar armado de la cara</button>
+                </div>
+              </form>
+              <p id="face-status" class="building-caption" role="status"></p>
+              <div id="face-result" hidden>
+                <p id="face-result-source" class="building-caption"></p>
+                <div class="table-scroll">
+                  <table class="shear-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Momento (kN·m)</th>
+                        <th scope="col">Positivo</th>
+                        <th scope="col">Negativo · magnitud</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <th scope="row">Nominal Mnb</th>
+                        <td id="face-mn-positive"></td>
+                        <td id="face-mn-negative"></td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Probable Mpr</th>
+                        <td id="face-mpr-positive"></td>
+                        <td id="face-mpr-negative"></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p id="face-mpr-status" class="building-caption" hidden>
+                  Mpr queda sin valor en el sentido donde el modelo de deformaciones no alcanza
+                  1,25fy en el acero de tracción considerado.
+                </p>
+              </div>
+              <p class="reading-guide">
+                Mnb y Mpr se obtienen en equilibrio axial, con bloque equivalente de concreto y sin
+                aplicar φ. Mpr emplea acero bilineal con límite de 1,25fy.
+              </p>
+            </section>
+            <section class="panel beam-flexure-panel shear-panel" id="cortante-vigas">
+              <p class="eyebrow">C.11 Y C.21 · RESISTENCIA POR CORTANTE</p>
+              <h2>Cortante de vigas rectangulares</h2>
+              <p class="reading-guide">
+                La envolvente se evalúa en la luz libre entre las caras de apoyo. Para diseño
+                sísmico, cada extremo abarca 2h desde la cara del nudo. Si se superponen, el
+                confinamiento cubre toda la luz.
+              </p>
+              <p class="result-formula" id="shear-source"></p>
+              <div class="beam-action-links">
+                <a href="#flexion-vigas">Cambiar viga, envolvente o armado</a>
+                <a href="#caras-viga">Editar caras del nudo</a>
+              </div>
+              <p class="building-caption" id="shear-face-source"></p>
+              <p class="building-caption" id="shear-span"></p>
+              <p class="building-caption" id="shear-model-status"></p>
+              <ul class="shear-zones" id="shear-zones" aria-label="Zonas de la luz libre"></ul>
+              <form id="shear-inputs" hidden>
+                <fieldset id="shear-nominal-inputs" class="shear-moments" hidden>
+                  <legend>Momentos nominales |Mn| en caras de nudo</legend>
+                  <div class="shear-fields">
+                    <label
+                      >Inicial · + (kN·m)
+                      <input
+                        id="shear-nominal-a-pos"
+                        data-shear-moment="nominal"
+                        type="number"
+                        min="0"
+                        step="any"
+                      />
+                    </label>
+                    <label
+                      >Inicial · − (kN·m)
+                      <input
+                        id="shear-nominal-a-neg"
+                        data-shear-moment="nominal"
+                        type="number"
+                        min="0"
+                        step="any"
+                      />
+                    </label>
+                    <label
+                      >Final · + (kN·m)
+                      <input
+                        id="shear-nominal-b-pos"
+                        data-shear-moment="nominal"
+                        type="number"
+                        min="0"
+                        step="any"
+                      />
+                    </label>
+                    <label
+                      >Final · − (kN·m)
+                      <input
+                        id="shear-nominal-b-neg"
+                        data-shear-moment="nominal"
+                        type="number"
+                        min="0"
+                        step="any"
+                      />
+                    </label>
+                  </div>
+                </fieldset>
+                <fieldset id="shear-probable-inputs" class="shear-moments" hidden>
+                  <legend>Momentos probables |Mpr| en caras de nudo</legend>
+                  <div class="shear-fields">
+                    <label
+                      >Inicial · + (kN·m)
+                      <input
+                        id="shear-probable-a-pos"
+                        data-shear-moment="probable"
+                        type="number"
+                        min="0"
+                        step="any"
+                      />
+                    </label>
+                    <label
+                      >Inicial · − (kN·m)
+                      <input
+                        id="shear-probable-a-neg"
+                        data-shear-moment="probable"
+                        type="number"
+                        min="0"
+                        step="any"
+                      />
+                    </label>
+                    <label
+                      >Final · + (kN·m)
+                      <input
+                        id="shear-probable-b-pos"
+                        data-shear-moment="probable"
+                        type="number"
+                        min="0"
+                        step="any"
+                      />
+                    </label>
+                    <label
+                      >Final · − (kN·m)
+                      <input
+                        id="shear-probable-b-neg"
+                        data-shear-moment="probable"
+                        type="number"
+                        min="0"
+                        step="any"
+                      />
+                    </label>
+                  </div>
+                  <p class="building-caption">
+                    Mpr se evalúa con φ = 1 y un esfuerzo de tracción de al menos 1,25fy. Incluye el
+                    acero de losa que contribuya y esté desarrollado en la cara.
+                  </p>
+                </fieldset>
+                <div class="shear-fields">
+                  <label>
+                    Fluencia de estribos fyt (MPa)
+                    <input id="shear-fyt" type="number" min="0" max="420" step="any" />
+                  </label>
+                  <label id="shear-spacing-field">
+                    <span id="shear-spacing-label">Separación s (mm)</span>
+                    <input id="shear-spacing" type="number" min="0" step="any" />
+                  </label>
+                  <div id="shear-end-fields" hidden>
+                    <label>
+                      Separación en extremos s (mm)
+                      <input id="shear-ends" type="number" min="0" step="any" />
+                    </label>
+                    <label>
+                      Mayor distancia al primer estribo (mm)
+                      <input id="shear-first" type="number" min="0" step="any" />
+                    </label>
+                  </div>
+                </div>
+                <label class="shear-scope">
+                  <input type="checkbox" id="shear-applicability" />
+                  <span>
+                    Concreto de peso normal, sección prismática sin preesfuerzo, axial ni torsión.
+                    Estribo cerrado de dos ramas, fyt uniforme y cargas distribuidas. El armado del
+                    tramo y de las caras conocidas representa las secciones críticas. Para sismo,
+                    viga del pórtico seleccionado con zonas de fluencia solo en extremos.
+                  </span>
+                </label>
+              </form>
+              <p id="shear-status" class="building-caption" role="status"></p>
+              <div id="shear-results" hidden>
+                <h3>Demanda por zona</h3>
+                <div class="table-scroll" role="region" aria-label="Demanda por zona" tabindex="0">
+                  <table class="shear-table" id="shear-demand">
+                    <thead>
+                      <tr>
+                        <th scope="col">Zona</th>
+                        <th scope="col">|Vu| de B.2 (kN)</th>
+                        <th scope="col" data-shear-regime="DMO DES" hidden>Con Mn (kN)</th>
+                        <th scope="col" data-shear-regime="DMO" hidden>Con 2E (kN)</th>
+                        <th scope="col" data-shear-regime="DES" hidden>Con Mpr (kN)</th>
+                        <th scope="col">Diseño (kN)</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+              <div id="shear-capacity" hidden>
+                <h3>Resistencia y separación</h3>
+                <p class="result-formula" id="shear-rebar"></p>
+                <div
+                  class="table-scroll"
+                  role="region"
+                  aria-label="Resistencia por zona"
+                  tabindex="0"
+                >
+                  <table class="shear-table" id="shear-checks">
+                    <thead>
+                      <tr></tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+              <p class="reading-guide">
+                En DMO se toma el menor cortante entre el mecanismo con Mn y las combinaciones con
+                2E. En DES gobierna el mecanismo con Mpr, con Vc = 0 en las zonas confinadas como
+                criterio conservador. En ambos casos el cortante de diseño es al menos el de la
+                envolvente de B.2.
+              </p>
+              <p class="building-caption">
+                Se usan el menor d y el estribo de menor diámetro del tramo y las caras guardadas.
+                El cociente ≤ 1 indica resistencia suficiente en la zona. La comprobación cubre
+                cortante unidireccional, cuantía, separación y ubicación inicial, con las cargas D y
+                L del modelo.
+              </p>
+              <div class="beam-action-links">
+                <a
+                  href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=185"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Capítulo C.11 ↗</a
+                >
+                <a
+                  href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=379"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Capítulo C.21 ↗</a
+                >
+                <a
+                  href="https://cancilleria.gov.co/normograma/compilacion/docs/decreto_0092_2011.htm"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Decreto 092 de 2011 ↗</a
+                >
               </div>
             </section>
           </div>
@@ -540,11 +2018,15 @@
         </div>
       </div>
     </main>
-    <footer class="building-footer">
-      Espectra · NSR-10 · v0.5.1 ·
-      <a href="https://github.com/Yojemr">Juan Esteban Maya · @Yojemr</a>
+    <footer class="site-footer building-footer">
+      <a class="footer-brand" href="./">espectra.</a>
+      <span class="site-credit">
+        <a href="https://github.com/Yojemr">Juan Esteban Maya Rodriguez</a>
+        <span aria-hidden="true">·</span>
+        <span class="site-version">v0.6.0</span></span
+      >
       <a href="https://github.com/Yojemr/Espectra-NSR10" target="_blank" rel="noopener noreferrer"
-        >Repositorio ↗</a
+        >Repositorio</a
       >
     </footer>
   </body>

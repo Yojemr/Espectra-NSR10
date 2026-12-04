@@ -1,6 +1,37 @@
 (function (root) {
   'use strict';
-  function analyze(input) {
+  function jointBeamCapacities(p, g, node) {
+    const Beam =
+      root.EspectraBeamFlexure ??
+      (typeof require === 'function' ? require('./beam-flexure.js') : null);
+    const manualHere = p.joints.at?.node === node.key && p.joints.at.floor === p.selectedFloor;
+    const axes = { x: [], y: [] };
+    for (const beam of g.beams.filter((edge) => edge.a.id === node.id || edge.b.id === node.id)) {
+      const other = beam.a.id === node.id ? beam.b : beam.a;
+      const axis = other.x !== node.x ? 'x' : 'y';
+      const side = other[axis] < node[axis] ? 'left' : 'right';
+      const saved = Beam.savedFace(p, beam, node.key);
+      const positive = saved ? saved.capacity?.positive.mn : p.joints[axis][side + 'Positive'];
+      const negative = saved ? saved.capacity?.negative.mn : p.joints[axis][side + 'Negative'];
+      const usable = Boolean(
+        saved?.capacity ||
+          (!saved && manualHere && p.joints.source && (positive !== null || negative !== null)),
+      );
+      axes[axis].push({
+        beam: beam.id,
+        label: `${beam.a.label}–${beam.b.label}`,
+        side,
+        positive: usable ? (positive ?? null) : null,
+        negative: usable ? (negative ?? null) : null,
+        source: saved ? saved.record.source : usable ? p.joints.source : '',
+        method: saved ? (saved.error ? 'invalid' : 'calculated') : usable ? 'manual' : 'pending',
+        error: saved?.error,
+      });
+    }
+    return axes;
+  }
+
+  function analyze(input, { includeBeamEnds = false } = {}) {
     const P = root.EspectraProject,
       F = root.EspectraFrame,
       S = root.EspectraSection,
@@ -98,40 +129,8 @@
     }
     const basesEnds = [bases(column, 0), bases(column, 1)],
       upperBase = upper ? bases(upper, 0) : null;
-    const patterns = [
-      'Uniforme',
-      'Paneles X pares',
-      'Paneles X impares',
-      'Paneles Y pares',
-      'Paneles Y impares',
-      'Pisos pares',
-      'Pisos impares',
-    ];
-    const schedules = [];
-    schedules.push({
-      id: 'G1',
-      fd: 1.4,
-      fl: 0,
-      pattern: 0,
-      sx: 0,
-      sy: 0,
-      tx: 0,
-      ty: 0,
-      family: '1.4D',
-    });
-    patterns.forEach((name, i) =>
-      schedules.push({
-        id: `G2-${i}`,
-        fd: 1.2,
-        fl: 1.6,
-        pattern: i,
-        sx: 0,
-        sy: 0,
-        tx: 0,
-        ty: 0,
-        family: '1.2D+1.6L',
-      }),
-    );
+    const patterns = F.livePatterns;
+    const schedules = F.gravityCases.map((c) => ({ ...c, sx: 0, sy: 0, tx: 0, ty: 0 }));
     for (const major of ['X', 'Y'])
       for (const sx of [-1, 1])
         for (const sy of [-1, 1])
@@ -150,6 +149,7 @@
                   tx,
                   ty,
                   family: '1.2D+L+E',
+                  reference: 'B.2.4-5',
                 }),
               );
               schedules.push({
@@ -162,6 +162,7 @@
                 tx,
                 ty,
                 family: '0.9D+E',
+                reference: 'B.2.4-7',
               });
             }
     function vector(base, c, r, omega = 1) {
@@ -178,6 +179,8 @@
       const contour = S.cut(sf, pu);
       return contour ? [S.radius(contour, 1, 0), S.radius(contour, 0, 1)] : null;
     }
+    const node = g.nodes.find((v) => v.id === p.selectedColumn);
+    const faceMoments = jointBeamCapacities(p, g, node);
     const regimes = {};
     for (const regime of ['DMO', 'DES']) {
       const r = (regime === 'DMO' ? p.r0DMO : p.r0DES) * p.phiA * p.phiP * p.phiR,
@@ -194,7 +197,7 @@
           const u = S.utilization(design, d);
           cases.push({
             ...c,
-            patternName: patterns[c.pattern],
+            patternName: patterns[c.pattern][0],
             end: end ? 'Superior' : 'Inferior',
             d,
             ratio: u.ratio,
@@ -239,32 +242,26 @@
         (0.6 * detail.avX * p.fyt * detail.dX) / spacing / 1000,
         (0.6 * detail.avY * p.fyt * detail.dY) / spacing / 1000,
       ];
-      const node = g.nodes.find((v) => v.id === p.selectedColumn),
-        joint = {};
+      const joint = {};
       for (const [axis, index] of [
         ['x', 1],
         ['y', 0],
       ]) {
-        const attached = g.beams
-          .filter((e) => e.a.id === node.id || e.b.id === node.id)
-          .filter((e) => Math.abs(e.a[axis] - e.b[axis]) > 1e-8);
-        const left = attached.some((e) => (e.a.id === node.id ? e.b : e.a)[axis] < node[axis]),
-          right = attached.some((e) => (e.a.id === node.id ? e.b : e.a)[axis] > node[axis]);
-        const b = p.joints[axis],
-          required = [
-            ...(left ? ['leftPositive', 'leftNegative'] : []),
-            ...(right ? ['rightPositive', 'rightNegative'] : []),
-          ];
-        const complete = required.every((k) => b[k] !== null) && p.joints.source.length > 0;
+        const faces = faceMoments[axis];
+        const left = faces.find((face) => face.side === 'left');
+        const right = faces.find((face) => face.side === 'right');
+        const complete =
+          faces.length > 0 &&
+          faces.every((face) => face.positive !== null && face.negative !== null);
         const beamSum = complete
           ? Math.max(
-              (left ? b.leftPositive : 0) + (right ? b.rightNegative : 0),
-              (left ? b.leftNegative : 0) + (right ? b.rightPositive : 0),
+              (left?.positive ?? 0) + (right?.negative ?? 0),
+              (left?.negative ?? 0) + (right?.positive ?? 0),
             )
           : null;
         joint[axis] = {
-          left,
-          right,
+          left: Boolean(left),
+          right: Boolean(right),
           columnSum: Number.isFinite(jointMin[index]) ? jointMin[index] : null,
           beamSum,
           ratio:
@@ -313,7 +310,7 @@
         `Torsión accidental: Ax estimado = ${maxAx.toFixed(2)}; esfuerzos calculados con Ax = 1, sin amplificación adicional.`,
       );
     issues.push(
-      'Efectos de segundo orden, esbeltez local, durabilidad, anclajes y resistencia del nudo: no verificados en este modelo.',
+      'Modelo del pórtico de primer orden. Esbeltez local, durabilidad y anclajes quedan fuera de su alcance.',
     );
     if (irregular)
       issues.push(
@@ -328,6 +325,9 @@
       ta,
       cu,
       weight: model.totalWeight,
+      gravity: model.gravity,
+      ...(includeBeamEnds && { beamEnds: model.beamEnds(lateral), beamSchedules: schedules }),
+      faceMoments,
       spectrum,
       storeys,
       regimes,
