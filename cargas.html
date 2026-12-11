@@ -14,7 +14,9 @@
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="assets/style.css?v=0.6.0" />
     <link rel="stylesheet" href="assets/structure.css?v=0.6.0" />
-    <link rel="stylesheet" href="assets/portal.css?v=0.6.0" />
+    <link rel="stylesheet" href="assets/portal.css?v=0.6.0-derivas" />
+    <script src="assets/project-review.js?v=0.6.0-derivas" defer></script>
+    <script src="assets/navigation.js?v=0.6.0-pdelta-modal" defer></script>
     <script src="data/municipios.js" defer></script>
     <script src="assets/cases.js?v=0.6.0" defer></script>
     <script src="assets/project.js?v=0.6.0" defer></script>
@@ -22,7 +24,9 @@
     <script src="assets/structure-view.js?v=0.6.0" defer></script>
     <script src="data/cargas-vivas.js?v=0.6.0" defer></script>
     <script src="assets/dead-loads.js?v=0.6.0" defer></script>
-    <script src="assets/structure-ui.js?v=0.6.0" defer></script>
+    <script src="assets/spectral-checks.js?v=0.6.0-derivas" defer></script>
+    <script src="assets/spectral-cases-view.js?v=0.6.0-derivas" defer></script>
+    <script src="assets/structure-ui.js?v=0.6.0-derivas" defer></script>
   </head>
   <body class="building-app loads-app" data-topic="cargas">
     <noscript
@@ -53,10 +57,13 @@
     </header>
     <nav class="module-nav" aria-label="Módulos" id="building-navigation">
       <a href="./">Inicio</a>
-      <a href="espectros.html" data-topic="sismo">A · Sismo</a>
-      <a href="cargas.html" data-topic="cargas" aria-current="page">B · Cargas</a>
-      <a href="estructura.html" data-topic="concreto">C · Concreto</a>
+      <a href="espectros.html" data-topic="sismo" data-module-menu="sismo">A · Sismo</a>
+      <a href="cargas.html" data-topic="cargas" data-module-menu="cargas" aria-current="page"
+        >B · Cargas</a
+      >
+      <a href="estructura.html" data-topic="concreto" data-module-menu="concreto">C · Concreto</a>
       <a href="index.html#indice-nsr">Índice NSR-10</a>
+      <a href="ayuda.html">Ayuda</a>
     </nav>
     <main class="building-main" id="building-workspace">
       <section class="building-intro">
@@ -68,6 +75,9 @@
         <div class="scope-tag">
           <strong>DATOS COMPARTIDOS</strong>
           <span>Las páginas usan el último proyecto calculado en esta pestaña.</span>
+          <a href="#resumen-proyecto">Ver resumen del proyecto ↓</a>
+          <a href="#analisis-proyecto">Ver análisis de resultados ↓</a>
+          <a href="#irregularidades">Revisar irregularidades ↓</a>
           <a href="respuesta-sismica.html">Consultar fuerzas y derivas</a>
           <a href="estructura.html">Abrir Concreto</a>
         </div>
@@ -139,6 +149,9 @@
             </div>
           </section>
           <div id="calculated-results" hidden>
+            <div data-project-review="overview"></div>
+            <div data-project-review="analysis"></div>
+            <div data-project-review="configuration"></div>
             <section id="desglose-gravitacional" class="panel gravity-panel">
               <div class="building-heading">
                 <div>
@@ -393,6 +406,87 @@
                     <tbody></tbody>
                   </table>
                 </div>
+              </div>
+            </section>
+            <section
+              class="panel spectral-cases-panel"
+              id="combinaciones-espectrales"
+              aria-labelledby="spectral-cases-heading"
+            >
+              <p class="eyebrow">B.2.4 · DISEÑO POR RESISTENCIA</p>
+              <h2 id="spectral-cases-heading">Combinaciones con respuesta espectral</h2>
+              <p class="reading-guide">
+                La envolvente suma los efectos de D y L a cada componente sísmica ajustada, dividida
+                por R. Se usa SRSS entre las excitaciones ortogonales de A.3.6.3 y se consideran
+                ambos signos para cada componente. Los intervalos son independientes y sus extremos
+                corresponden a máximos y mínimos de cada esfuerzo.
+              </p>
+              <div class="modal-controls">
+                <button id="spectral-cases-calculate" type="button" class="primary">
+                  Calcular envolventes
+                </button>
+                <a href="respuesta-sismica.html#respuesta-espectral"
+                  >Elegir el modelo en Título A →</a
+                >
+              </div>
+              <p id="spectral-cases-status" class="modal-status" role="status"></p>
+              <div id="spectral-cases-output" hidden>
+                <div id="spectral-cases-controls" class="modal-controls">
+                  <label
+                    >Disipación de energía
+                    <select id="spectral-cases-regime">
+                      <option>DMO</option>
+                      <option>DES</option>
+                    </select>
+                  </label>
+                  <label
+                    >Piso
+                    <select id="spectral-cases-floor"></select
+                  ></label>
+                  <label
+                    >Elemento
+                    <select id="spectral-cases-member"></select
+                  ></label>
+                  <label
+                    >Extremo
+                    <select id="spectral-cases-end">
+                      <option value="0">A</option>
+                      <option value="1">B</option>
+                    </select></label
+                  >
+                </div>
+                <p class="reading-guide" id="spectral-cases-r"></p>
+                <p class="modal-status" id="spectral-cases-stability" hidden></p>
+                <div
+                  class="table-scroll stability-table"
+                  tabindex="0"
+                  role="region"
+                  aria-label="Envolventes espectrales por esfuerzo"
+                >
+                  <table id="spectral-cases-table">
+                    <thead>
+                      <tr>
+                        <th scope="col" rowspan="2">Componente local</th>
+                        <th scope="col" rowspan="2">Magnitud E</th>
+                        <th scope="colgroup" colspan="2">1,2D + L ± E</th>
+                        <th scope="colgroup" colspan="2">0,9D ± E</th>
+                      </tr>
+                      <tr>
+                        <th scope="col">Mínimo</th>
+                        <th scope="col">Máximo</th>
+                        <th scope="col">Mínimo</th>
+                        <th scope="col">Máximo</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+                <p class="reading-guide">
+                  B.2.4-5 usa los siete patrones de L. B.2.4-7 se evalúa con H = 0 para el pórtico
+                  sin empujes de suelo. Los signos siguen las acciones nodales locales. N positivo
+                  en A representa compresión, y en B representa tracción. Las envolventes
+                  corresponden a primer orden y no incluyen torsión accidental.
+                </p>
               </div>
             </section>
             <section class="panel beam-load-panel" id="combinaciones-viga">

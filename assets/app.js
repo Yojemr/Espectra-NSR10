@@ -92,7 +92,7 @@
   function setSectionTheme() {
     const topic = mode === 'city' && location.hash === '#city-fields' ? 'a-4' : 'sismo';
     document.body.dataset.topic = topic;
-    document.querySelector('.module-nav [aria-current="page"]').dataset.topic = topic;
+    document.querySelector('.module-nav [data-module-menu="sismo"]').dataset.topic = topic;
   }
   function inputs() {
     if (mode === 'city' && !city())

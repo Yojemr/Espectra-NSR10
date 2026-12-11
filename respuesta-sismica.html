@@ -7,18 +7,25 @@
     <meta name="theme-color" content="#f6f5f0" />
     <meta
       name="description"
-      content="Fuerza horizontal equivalente, cortantes por piso y derivas del pórtico de Espectra NSR-10."
+      content="Fuerza horizontal equivalente, estabilidad P–Δ y comparación de derivas de primer y segundo orden en Espectra NSR-10."
     />
     <title>Fuerzas sísmicas y derivas · Espectra NSR-10</title>
     <script src="assets/theme.js?v=0.6.0"></script>
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="assets/style.css?v=0.6.0" />
     <link rel="stylesheet" href="assets/structure.css?v=0.6.0" />
-    <link rel="stylesheet" href="assets/portal.css?v=0.6.0" />
+    <link rel="stylesheet" href="assets/portal.css?v=0.6.0-pdelta-modal" />
+    <script src="assets/project-review.js?v=0.6.0-pdelta-modal" defer></script>
+    <script src="assets/navigation.js?v=0.6.0-pdelta-modal" defer></script>
     <script src="data/municipios.js" defer></script>
     <script src="assets/project.js?v=0.6.0" defer></script>
     <script src="assets/structure-view.js?v=0.6.0" defer></script>
-    <script src="assets/structure-ui.js?v=0.6.0" defer></script>
+    <script src="assets/diaphragm.js?v=0.6.0-diafragma" defer></script>
+    <script src="assets/spectral-checks.js?v=0.6.0-derivas" defer></script>
+    <script src="assets/spectral-pdelta-view.js?v=0.6.0-pdelta-modal" defer></script>
+    <script src="assets/spectral-view.js?v=0.6.0-pdelta-modal" defer></script>
+    <script src="assets/modal-view.js?v=0.6.0-respuesta-modal" defer></script>
+    <script src="assets/structure-ui.js?v=0.6.0-modal" defer></script>
   </head>
   <body class="building-app response-app" data-topic="sismo">
     <noscript
@@ -49,10 +56,13 @@
     </header>
     <nav class="module-nav" aria-label="Módulos" id="building-navigation">
       <a href="./">Inicio</a>
-      <a href="espectros.html" data-topic="sismo" aria-current="true">A · Sismo</a>
-      <a href="cargas.html" data-topic="cargas">B · Cargas</a>
-      <a href="estructura.html" data-topic="concreto">C · Concreto</a>
+      <a href="espectros.html" data-topic="sismo" data-module-menu="sismo" aria-current="true"
+        >A · Sismo</a
+      >
+      <a href="cargas.html" data-topic="cargas" data-module-menu="cargas">B · Cargas</a>
+      <a href="estructura.html" data-topic="concreto" data-module-menu="concreto">C · Concreto</a>
       <a href="index.html#indice-nsr">Índice NSR-10</a>
+      <a href="ayuda.html">Ayuda</a>
     </nav>
     <main class="building-main" id="building-workspace">
       <section class="building-intro">
@@ -62,8 +72,13 @@
           <p>Examina cómo se distribuye el sismo en el pórtico y dónde se concentra la deriva.</p>
         </div>
         <div class="scope-tag">
-          <strong>NSR-10 · A.4 Y A.6</strong>
-          <span>Fuerza horizontal equivalente · primer orden</span>
+          <strong>NSR-10 · A.3, A.4 Y A.6</strong>
+          <span>Fuerza horizontal equivalente · estabilidad</span>
+          <a href="#resumen-proyecto">Ver resumen del proyecto ↓</a>
+          <a href="#analisis-proyecto">Ver análisis de resultados ↓</a>
+          <a href="#irregularidades">Revisar irregularidades ↓</a>
+          <a href="#analisis-modal">Explorar modos de vibración ↓</a>
+          <a href="#segundo-orden">Ver respuesta de segundo orden ↓</a>
           <a href="#alcance-sismico">Condiciones del análisis ↓</a>
         </div>
       </section>
@@ -91,6 +106,8 @@
         </aside>
         <div class="building-results" id="building-results">
           <div id="calculated-results" hidden>
+            <div data-project-review="overview"></div>
+            <div data-project-review="analysis"></div>
             <section class="panel" id="fuerzas-sismicas">
               <div class="building-heading">
                 <div>
@@ -133,8 +150,8 @@
               </div>
               <p class="reading-guide">
                 La deriva es el desplazamiento relativo de un entrepiso dividido por su altura. Se
-                muestra el mayor valor de borde entre los dos sentidos de excentricidad accidental.
-                Q &gt; 0,10 señala sensibilidad a efectos de segundo orden.
+                muestra el mayor valor de borde de primer orden entre los dos sentidos de
+                excentricidad accidental.
               </p>
               <h3>Deriva de entrepiso (%)</h3>
               <ol
@@ -142,6 +159,624 @@
                 id="drift-profile"
                 aria-label="Deriva por nivel, desde la cubierta hasta el primer piso"
               ></ol>
+              <div class="beam-action-links">
+                <a href="#estabilidad">Revisar estabilidad y P–Δ ↓</a>
+              </div>
+            </section>
+            <section class="panel modal-panel" id="analisis-modal" aria-labelledby="modal-heading">
+              <p class="eyebrow">A.5 · ANÁLISIS DINÁMICO</p>
+              <h2 id="modal-heading">Modos de vibración y cortante modal</h2>
+              <p class="reading-guide">
+                El modelo rígido tiene dos desplazamientos horizontales y un giro por piso. El
+                modelo flexible usa membranas por panel. Ambos usan el mismo peso sísmico y el
+                espectro general de A.2.6 al 5 % de amortiguamiento.
+              </p>
+              <p id="modal-status" class="modal-status" role="status"></p>
+              <p id="modal-diaphragm" class="modal-status" hidden></p>
+              <p class="beam-action-links">
+                <a href="#diafragma-flexible">Comparar diafragmas ↓</a>
+                <a href="#respuesta-espectral">Ver fuerzas y derivas modales ↓</a>
+                <a href="#verificacion-derivas">Revisar derivas A.6 ↓</a>
+              </p>
+              <div id="modal-output" hidden>
+                <div class="modal-controls">
+                  <label id="modal-model-control" hidden
+                    >Modelo visualizado
+                    <select id="modal-model">
+                      <option value="rigid">Diafragma rígido</option>
+                      <option value="flexible">Diafragma flexible</option>
+                    </select></label
+                  >
+                  <label
+                    >Modos incluidos en CQC
+                    <select id="modal-count"></select
+                  ></label>
+                  <label
+                    >Modo mostrado
+                    <select id="modal-shape"></select
+                  ></label>
+                  <label
+                    >Vista
+                    <select id="modal-view">
+                      <option value="iso">Isométrica</option>
+                      <option value="x">Alzado en X</option>
+                      <option value="y">Alzado en Y</option>
+                    </select></label
+                  >
+                  <button type="button" id="modal-play" aria-pressed="false">Animar modo</button>
+                </div>
+                <ul class="modal-facts" id="modal-facts"></ul>
+                <div class="modal-figure">
+                  <canvas
+                    id="modal-canvas"
+                    width="760"
+                    height="340"
+                    role="img"
+                    aria-label="Forma modal del pórtico"
+                    >Consulta la tabla de modos y sus períodos.</canvas
+                  >
+                  <p id="modal-shape-caption" class="reading-guide"></p>
+                </div>
+                <div
+                  class="table-scroll stability-table"
+                  role="region"
+                  aria-label="Cortante basal modal"
+                  tabindex="0"
+                >
+                  <table id="modal-shear">
+                    <thead>
+                      <tr>
+                        <th scope="col">Eje</th>
+                        <th scope="col">V modal CQC (kN)</th>
+                        <th scope="col">V de referencia (kN)</th>
+                        <th scope="col">V modal / V de referencia</th>
+                        <th scope="col">Ajuste al 80 % (kN)</th>
+                        <th scope="col">Ajuste al 90 % (kN)</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+                <p id="modal-reference" class="reading-guide"></p>
+                <div
+                  class="table-scroll stability-table modal-table"
+                  role="region"
+                  aria-label="Participación por modo"
+                  tabindex="0"
+                >
+                  <table id="modal-results">
+                    <thead>
+                      <tr>
+                        <th scope="col">Modo</th>
+                        <th scope="col">T (s)</th>
+                        <th scope="col">Sa (g)</th>
+                        <th scope="col">Masa X (%)</th>
+                        <th scope="col">Acum. X (%)</th>
+                        <th scope="col">Masa Y (%)</th>
+                        <th scope="col">Acum. Y (%)</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+                <p class="reading-guide">
+                  La combinación cuadrática completa (CQC) reúne los aportes modales al cortante
+                  ante una traslación de base por eje, con torsión inherente del modelo. La
+                  comparación de referencia muestra los umbrales de 80 % para configuración regular
+                  y 90 % para irregular, sin aplicar los factores a las demandas de diseño.
+                </p>
+              </div>
+              <section
+                class="diaphragm-study"
+                id="respuesta-espectral"
+                aria-labelledby="spectral-heading"
+              >
+                <h3 id="spectral-heading">Fuerzas y derivas por análisis espectral</h3>
+                <p class="reading-guide">
+                  Se usa el modelo y el número de modos seleccionados arriba. La deriva se calcula
+                  entre nudos de una misma vertical para cada modo. El máximo por piso se identifica
+                  después de combinar los modos mediante CQC.
+                </p>
+                <p id="spectral-status" class="modal-status" role="status"></p>
+                <div id="spectral-results" hidden>
+                  <div class="modal-controls">
+                    <label
+                      >Dirección de respuesta
+                      <select id="spectral-axis">
+                        <option value="x">X</option>
+                        <option value="y">Y</option>
+                      </select>
+                    </label>
+                    <label
+                      >Escala de la respuesta
+                      <select id="spectral-adjust">
+                        <option value="unscaled">CQC elástico</option>
+                        <option value="80">Ajuste para configuración regular (80 %)</option>
+                        <option value="90">Ajuste para configuración irregular (90 %)</option>
+                      </select>
+                    </label>
+                  </div>
+                  <ul class="modal-facts" id="spectral-facts"></ul>
+                  <div
+                    class="table-scroll stability-table"
+                    role="region"
+                    aria-label="Respuesta espectral por piso"
+                    tabindex="0"
+                  >
+                    <table id="spectral-floors">
+                      <thead>
+                        <tr>
+                          <th scope="col">Piso</th>
+                          <th scope="col">Fuerza de piso (kN)</th>
+                          <th scope="col">Cortante (kN)</th>
+                          <th scope="col">Desplazamiento máx. (mm)</th>
+                          <th scope="col">Deriva espectral (%)</th>
+                          <th scope="col">Nudo crítico</th>
+                          <th scope="col">Deriva FHE (%)</th>
+                        </tr>
+                      </thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                  <p class="reading-guide">
+                    La deriva FHE se toma del análisis estático, que incluye excentricidad
+                    accidental de ±5 %. La respuesta espectral incorpora torsión inherente y usa el
+                    espectro elástico.
+                  </p>
+                  <section
+                    class="diaphragm-study"
+                    id="verificacion-derivas"
+                    aria-labelledby="spectral-drift-heading"
+                  >
+                    <h4 id="spectral-drift-heading">A.6 · Verificación de derivas</h4>
+                    <p class="reading-guide">
+                      La comparación usa la deriva espectral ajustada del centro de masa en ambos
+                      ejes y el límite del 1,00 % para concreto reforzado. El índice Q usa D + L
+                      nominal y el cortante de la fuerza horizontal equivalente según A.4.3.
+                    </p>
+                    <label class="spectral-checkbox">
+                      <input type="checkbox" id="spectral-cracked" /> Aplicar 0,70 por secciones
+                      fisuradas según A.6.4.1.1
+                    </label>
+                    <p id="spectral-drift-summary" class="modal-status" role="status"></p>
+                    <div
+                      class="table-scroll stability-table"
+                      role="region"
+                      aria-label="Verificación de derivas por piso"
+                      tabindex="0"
+                    >
+                      <table id="spectral-drift-review">
+                        <thead>
+                          <tr>
+                            <th scope="col">Piso</th>
+                            <th scope="col">Centro X (%)</th>
+                            <th scope="col">Centro Y (%)</th>
+                            <th scope="col">Eje crítico</th>
+                            <th scope="col">Deriva de comparación (%)</th>
+                            <th scope="col">Q máximo</th>
+                            <th scope="col">Resultado</th>
+                          </tr>
+                        </thead>
+                        <tbody></tbody>
+                      </table>
+                    </div>
+                    <p class="reading-guide">
+                      La reducción de 0,70 se aplica solo a la comparación con el límite. Si Q
+                      supera 0,10, la deriva de comparación sigue siendo de primer orden y el piso
+                      requiere incorporar P–Δ. Si Q supera 0,30, se indica inestabilidad potencial.
+                      Para un piso, la excepción de A.6.4.1.5 requiere verificar los elementos no
+                      estructurales.
+                    </p>
+                    <div class="beam-action-links">
+                      <a href="#pdelta-espectral">Comparar respuesta con P–Δ ↓</a>
+                      <a href="cargas.html#combinaciones-espectrales"
+                        >Ver combinaciones espectrales en cargas →</a
+                      >
+                    </div>
+                  </section>
+                  <section
+                    class="diaphragm-study"
+                    id="pdelta-espectral"
+                    aria-labelledby="spectral-pdelta-heading"
+                  >
+                    <h4 id="spectral-pdelta-heading">A.6.2.3 · P–Δ en el análisis espectral</h4>
+                    <p class="reading-guide">
+                      La comparación recalcula los modos sobre la rigidez tangente del pórtico con D
+                      + L nominales. La masa sísmica y el espectro elástico se conservan. Cada
+                      respuesta se ajusta por su propio cortante basal según A.5.4.5.
+                    </p>
+                    <div class="modal-controls">
+                      <button type="button" class="primary" id="spectral-pdelta-calculate" disabled>
+                        Calcular respuesta con P–Δ
+                      </button>
+                    </div>
+                    <p class="modal-status" id="spectral-pdelta-status" role="status"></p>
+                    <div id="spectral-pdelta-output" hidden>
+                      <div class="modal-controls">
+                        <label
+                          >Dirección para la comparación
+                          <select id="spectral-pdelta-axis">
+                            <option value="x">X</option>
+                            <option value="y">Y</option>
+                          </select>
+                        </label>
+                      </div>
+                      <div
+                        class="table-scroll stability-table"
+                        role="region"
+                        aria-label="Comparación global con P–Δ"
+                        tabindex="0"
+                      >
+                        <table id="spectral-pdelta-summary">
+                          <thead>
+                            <tr>
+                              <th scope="col">Resultado</th>
+                              <th scope="col">Primer orden</th>
+                              <th scope="col">Con P–Δ</th>
+                            </tr>
+                          </thead>
+                          <tbody></tbody>
+                        </table>
+                      </div>
+                      <div
+                        class="table-scroll stability-table spectral-pdelta-floors"
+                        role="region"
+                        aria-label="Comparación de derivas por piso con P–Δ"
+                        tabindex="0"
+                      >
+                        <table id="spectral-pdelta-floors">
+                          <thead>
+                            <tr>
+                              <th scope="col">Piso</th>
+                              <th scope="col">Deriva inicial</th>
+                              <th scope="col">Deriva con P–Δ</th>
+                              <th scope="col">Relación de derivas</th>
+                              <th scope="col">Q de primer orden</th>
+                              <th scope="col">Estabilidad por piso</th>
+                            </tr>
+                          </thead>
+                          <tbody></tbody>
+                        </table>
+                      </div>
+                      <p class="reading-guide">
+                        Se muestran derivas ajustadas del centro de masa antes de aplicar 0,70 por
+                        secciones fisuradas. Q se toma de la revisión de primer orden. La
+                        factorización de la rigidez tangente es una comprobación numérica bajo la
+                        precarga indicada. Los requisitos de estabilidad de A.6.2.3 y de resistencia
+                        del Título C se evalúan por separado.
+                      </p>
+                    </div>
+                  </section>
+                  <h4>Fuerzas internas en vigas y columnas</h4>
+                  <div class="modal-controls">
+                    <label
+                      >Piso
+                      <select id="spectral-floor"></select>
+                    </label>
+                    <label
+                      >Elemento
+                      <select id="spectral-member"></select>
+                    </label>
+                  </div>
+                  <div
+                    class="table-scroll stability-table"
+                    role="region"
+                    aria-label="Fuerzas locales de los extremos"
+                    tabindex="0"
+                  >
+                    <table id="spectral-ends">
+                      <thead>
+                        <tr>
+                          <th scope="col">Componente local</th>
+                          <th scope="col">Extremo</th>
+                          <th scope="col">Excitación X</th>
+                          <th scope="col">Excitación Y</th>
+                          <th scope="col">SRSS X–Y</th>
+                        </tr>
+                      </thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                  <p class="reading-guide">
+                    El eje local x va del extremo A al B. En columnas, y local coincide con X global
+                    y z con Y global. En vigas, z local es vertical. Los máximos son magnitudes por
+                    componente. La columna SRSS muestra el efecto ortogonal de referencia de
+                    A.3.6.3. Los resultados corresponden a fuerzas elásticas antes de aplicar R y
+                    combinaciones gravitacionales.
+                  </p>
+                </div>
+              </section>
+              <section
+                class="diaphragm-study"
+                id="diafragma-flexible"
+                aria-labelledby="diaphragm-heading"
+              >
+                <h3 id="diaphragm-heading">Comparar diafragma rígido y flexible</h3>
+                <p class="reading-guide">
+                  La malla toma los paneles activos del piso tipo. Cada panel es una membrana
+                  cuadrilateral con rigidez en su plano y masa superficial distribuida. El espesor
+                  macizo equivalente del pórtico interviene en el peso propio, mientras que la
+                  rigidez de membrana se ingresa aquí.
+                </p>
+                <div class="diaphragm-grid">
+                  <form id="diaphragm-form">
+                    <div class="diaphragm-fields">
+                      <label
+                        >Rigidez en X · A₁₁ (MN/m)<input
+                          type="number"
+                          id="diaphragm-a11"
+                          min="0"
+                          step="any"
+                          required
+                      /></label>
+                      <label
+                        >Rigidez en Y · A₂₂ (MN/m)<input
+                          type="number"
+                          id="diaphragm-a22"
+                          min="0"
+                          step="any"
+                          required
+                      /></label>
+                      <label
+                        >Acoplamiento · A₁₂ (MN/m)<input
+                          type="number"
+                          id="diaphragm-a12"
+                          min="0"
+                          step="any"
+                          required
+                      /></label>
+                      <label
+                        >Cortante en el plano · A₆₆ (MN/m)<input
+                          type="number"
+                          id="diaphragm-a66"
+                          min="0"
+                          step="any"
+                          required
+                      /></label>
+                    </div>
+                    <p class="reading-guide" id="diaphragm-source">
+                      El ejemplo representa una membrana isotrópica de 60 mm con las propiedades del
+                      concreto del proyecto. Es una hipótesis ilustrativa de rigidez.
+                    </p>
+                    <div class="diaphragm-actions">
+                      <button type="button" id="diaphragm-example">Usar ejemplo de rigidez</button>
+                      <button type="submit" class="primary" id="diaphragm-calculate">
+                        Comparar modelos
+                      </button>
+                    </div>
+                  </form>
+                  <figure class="diaphragm-plan">
+                    <svg
+                      id="diaphragm-mesh"
+                      role="img"
+                      aria-label="Malla de diafragma en planta"
+                      preserveAspectRatio="xMidYMid meet"
+                    ></svg>
+                    <figcaption id="diaphragm-mesh-caption" class="reading-guide"></figcaption>
+                  </figure>
+                </div>
+                <p id="diaphragm-status" class="modal-status" role="status" hidden></p>
+                <div id="diaphragm-output" hidden>
+                  <div
+                    class="table-scroll stability-table"
+                    role="region"
+                    aria-label="Comparación de los diafragmas"
+                    tabindex="0"
+                  >
+                    <table id="diaphragm-results">
+                      <thead>
+                        <tr>
+                          <th scope="col">Resultado</th>
+                          <th scope="col">Rígido</th>
+                          <th scope="col">Flexible</th>
+                        </tr>
+                      </thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                  <p class="reading-guide">
+                    La comparación usa el primer conjunto de modos que alcanza el 90 % en ambos ejes
+                    para cada modelo. Las fuerzas y derivas espectrales se actualizan al elegir el
+                    modelo flexible.
+                  </p>
+                  <div class="beam-action-links">
+                    <a id="diaphragm-view-modes" href="#analisis-modal">Ver modos flexibles ↑</a>
+                  </div>
+                </div>
+              </section>
+              <div class="beam-action-links">
+                <a
+                  href="https://idrd.gov.co/sites/default/files/documentos/Construcciones/titulo-a-nsr-100.pdf#page=80"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Consultar A.5.2–A.5.4 ↗</a
+                >
+              </div>
+            </section>
+            <div data-project-review="configuration"></div>
+            <section class="panel" id="estabilidad" aria-labelledby="stability-heading">
+              <div class="building-heading">
+                <div>
+                  <p class="eyebrow">A.6.2.3 · ESTABILIDAD GLOBAL</p>
+                  <h2 id="stability-heading">Estabilidad y P–Δ</h2>
+                </div>
+                <div class="stability-controls">
+                  <label>
+                    Dirección
+                    <select id="stability-axis">
+                      <option value="x">Eje X</option>
+                      <option value="y">Eje Y</option>
+                    </select>
+                  </label>
+                  <label>
+                    Excentricidad accidental
+                    <select id="stability-case">
+                      <option value="max">Mayor Q por piso</option>
+                      <option value="0">−5 %</option>
+                      <option value="1">+5 %</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+              <p class="reading-guide">
+                Pᵢ acumula D + L nominales desde el piso i hasta la cubierta, incluido el peso
+                propio. Vᵢ es el cortante sísmico de piso sin dividir por R. Δ<sub>cm</sub> se mide
+                en la vertical del centro de masa del piso i.
+              </p>
+              <p class="result-formula" id="stability-formula">
+                Qᵢ = Pᵢ · Δ<sub>cm</sub> / (Vᵢ · h<sub>pi</sub>)
+              </p>
+              <p id="stability-summary" class="stability-summary" role="status"></p>
+              <p id="stability-fhe" class="building-caption" hidden>
+                La fuerza horizontal equivalente queda fuera de la comprobación de aplicabilidad del
+                modelo. Los índices son referenciales para esta configuración.
+              </p>
+              <h3>Índice Q por piso</h3>
+              <div class="stability-legend" aria-hidden="true">
+                <span>Q ≤ 0,10</span>
+                <span>0,10 &lt; Q ≤ 0,30</span>
+                <span>Q &gt; 0,30</span>
+              </div>
+              <ol
+                class="response-profile"
+                id="stability-profile"
+                aria-label="Índices de estabilidad por piso"
+              ></ol>
+              <div
+                class="table-scroll stability-table"
+                role="region"
+                aria-label="Comprobación de estabilidad por piso"
+                tabindex="0"
+              >
+                <table id="stability-results" aria-describedby="stability-formula">
+                  <thead>
+                    <tr>
+                      <th scope="col">Piso</th>
+                      <th scope="col">Excentricidad</th>
+                      <th scope="col">Pᵢ (kN)</th>
+                      <th scope="col">Vᵢ (kN)</th>
+                      <th scope="col">Δ<sub>cm</sub> (mm)</th>
+                      <th scope="col">δ<sub>cm</sub> (mm)</th>
+                      <th scope="col">Qᵢ</th>
+                      <th scope="col">Factor lateral</th>
+                      <th scope="col">δ<sub>P–Δ</sub> (mm)</th>
+                      <th scope="col">Control A.6</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <p class="reading-guide">
+                Para 0,10 &lt; Q ≤ 0,30 se muestra 1/(1 − Q) para los efectos de cargas laterales y
+                δ<sub>P–Δ</sub> = δ<sub>cm</sub> · Q/(1 − Q). Con Q &gt; 0,30 se indica la revisión
+                adicional de estabilidad prevista en A.6.2.3 y C.10.10.
+              </p>
+              <div class="beam-action-links">
+                <a href="#segundo-orden">Comparar derivas con segundo orden ↓</a>
+                <a
+                  href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/titulo-a-nsr-100.pdf#page=86"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >A.6.2.3 ↗</a
+                >
+                <a
+                  href="https://cancilleria.gov.co/normograma/compilacion/docs/decreto_0092_2011.htm"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Decreto 092 de 2011 ↗</a
+                >
+              </div>
+            </section>
+            <section class="panel" id="segundo-orden" aria-labelledby="second-order-heading">
+              <div class="building-heading">
+                <h2 id="second-order-heading">Respuesta elástica de segundo orden</h2>
+                <div class="stability-controls">
+                  <label>
+                    Dirección
+                    <select id="second-order-axis">
+                      <option value="x">Eje X</option>
+                      <option value="y">Eje Y</option>
+                    </select>
+                  </label>
+                  <label>
+                    Excentricidad accidental
+                    <select id="second-order-case">
+                      <option value="0">−5 %</option>
+                      <option value="1">+5 %</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+              <p class="reading-guide" id="second-order-guide">
+                La comparación usa la misma fuerza sísmica sin dividir por R. La rigidez geométrica
+                se obtiene de los axiales producidos por D + L nominales, con las rigideces
+                efectivas del proyecto. Las demandas de diseño corresponden al análisis de primer
+                orden.
+              </p>
+              <p class="result-formula">(K + K<sub>g</sub>) · u = F</p>
+              <p id="second-order-summary" class="stability-summary" role="status"></p>
+              <p id="second-order-fhe" class="building-caption" hidden>
+                Resultados referenciales. La fuerza horizontal equivalente queda fuera de la
+                comprobación de aplicabilidad del modelo (A.3.4.2).
+              </p>
+              <p id="second-order-q" class="building-caption" hidden>
+                Q supera 0,30 en el caso mostrado. Aplica la revisión de estabilidad de
+                <a href="#estabilidad">A.6.2.3</a>.
+              </p>
+              <div id="second-order-output" hidden>
+                <h3>Desplazamiento del centro de masa (mm)</h3>
+                <div class="stability-legend second-order-legend" aria-hidden="true">
+                  <span>Primer orden</span>
+                  <span>Segundo orden</span>
+                </div>
+                <ol
+                  class="response-profile second-order-profile"
+                  id="second-order-profile"
+                  aria-hidden="true"
+                ></ol>
+                <div
+                  class="table-scroll stability-table second-order-table"
+                  role="region"
+                  aria-label="Comparación de primer y segundo orden por piso"
+                  tabindex="0"
+                >
+                  <table id="second-order-results" aria-describedby="second-order-guide">
+                    <colgroup>
+                      <col />
+                    </colgroup>
+                    <colgroup span="2"></colgroup>
+                    <colgroup span="2"></colgroup>
+                    <thead>
+                      <tr>
+                        <th scope="col" rowspan="2">Piso</th>
+                        <th scope="colgroup" colspan="2">Desplazamiento CM (mm)</th>
+                        <th scope="colgroup" colspan="2">Deriva CM (%)</th>
+                      </tr>
+                      <tr>
+                        <th scope="col">Primer orden</th>
+                        <th scope="col">Segundo orden</th>
+                        <th scope="col">Primer orden</th>
+                        <th scope="col">Segundo orden</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+                <p class="reading-guide">
+                  Cada deriva se mide entre puntos en la vertical del centro de masa del piso i. La
+                  comparación de desplazamientos es para D + L nominales. La verificación de diseño
+                  de C.10.10 requiere combinaciones mayoradas y control de las condiciones de
+                  rigidez y esbeltez del elemento.
+                </p>
+                <div class="beam-action-links">
+                  <a
+                    href="https://www.suin-juriscol.gov.co/imagenes/27/12/2021/1640636078782_3871-10684.pdf#page=382"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >NSR-10 C.10.10 ↗</a
+                  >
+                </div>
+              </div>
             </section>
             <section class="panel" aria-labelledby="response-table-heading">
               <h2 id="response-table-heading">Resultados por nivel</h2>
@@ -174,10 +809,11 @@
           <section class="panel scope-panel" id="alcance-sismico">
             <h2>Condiciones del análisis</h2>
             <p class="reading-guide">
-              Pórtico elástico tridimensional de primer orden con bases empotradas y diafragmas
-              rígidos. El período de Rayleigh procede de una estimación estática. Q y Aₓ son
-              diagnósticos. El cálculo usa Aₓ = 1 y no incorpora P–Δ, análisis modal ni verificación
-              integral de deriva.
+              Pórtico elástico tridimensional de primer orden con bases empotradas, diafragmas
+              rígidos y Aₓ = 1. El período de Rayleigh procede de una estimación estática. La
+              sección de estabilidad calcula la amplificación aproximada de A.6.2.3 por separado de
+              los resultados del pórtico. Las derivas de borde y las demandas de diseño corresponden
+              a primer orden.
             </p>
             <p>Las gráficas mantienen la escala de cada magnitud al cambiar de dirección.</p>
             <a

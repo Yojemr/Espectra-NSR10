@@ -73,7 +73,7 @@
     );
     return k;
   }
-  function factor(matrix, n) {
+  function factor(matrix, n, allowNonPositive = false) {
     const l = new Float64Array(matrix);
     for (let i = 0; i < n; i++) {
       const row = i * n;
@@ -82,10 +82,12 @@
           jr = j * n;
         for (let m = 0; m < j; m++) s -= l[row + m] * l[jr + m];
         if (i === j) {
-          if (!(s > 1e-8) || !Number.isFinite(s))
+          if (!(s > 1e-8) || !Number.isFinite(s)) {
+            if (allowNonPositive) return null;
             throw new Error(
               'Matriz de rigidez singular: revisa continuidad, apoyos y dimensiones.',
             );
+          }
           l[row + j] = Math.sqrt(s);
         } else l[row + j] = s / l[jr + j];
       }
@@ -111,6 +113,62 @@
     [0.538469310105683, 0.478628670499366],
     [0.906179845938664, 0.236926885056189],
   ];
+  function geometricStiffness(length, compressionA, compressionB) {
+    const kg = Array.from({ length: 12 }, () => new Float64Array(12));
+    const planes = [
+      { ids: [1, 5, 7, 11], rotation: 1 },
+      { ids: [2, 4, 8, 10], rotation: -1 },
+    ];
+    for (const [point, weight] of GAUSS) {
+      const t = (1 + point) / 2,
+        scale = (-weight * length * ((1 - t) * compressionA + t * compressionB)) / 2,
+        slope = (6 * t * (t - 1)) / length;
+      for (const { ids, rotation } of planes) {
+        const gradient = [
+          slope,
+          rotation * (1 - t) * (1 - 3 * t),
+          -slope,
+          rotation * t * (3 * t - 2),
+        ];
+        for (let i = 0; i < ids.length; i++)
+          for (let j = 0; j < ids.length; j++)
+            kg[ids[i]][ids[j]] += scale * gradient[i] * gradient[j];
+      }
+    }
+    return kg;
+  }
+  function geometricFromGravity(element, deadActions, liveActions, dead = 1, live = 1) {
+    const compressionA = dead * deadActions[0] + live * liveActions[0];
+    const compressionB = -(dead * deadActions[6] + live * liveActions[6]);
+    return geometricStiffness(element.L, compressionA, compressionB);
+  }
+  function localEndForces(element, motion, loadIndex, geometric) {
+    return element.k.map(
+      (row, i) =>
+        row.reduce((sum, value, j) => sum + (value + (geometric?.[i][j] ?? 0)) * motion[j], 0) -
+        (element.loads[loadIndex]?.[i] ?? 0),
+    );
+  }
+  function fullEndForces(element, u, per, loadIndex = -1, geometric) {
+    const d = [element.a, element.b].flatMap(({ floor, id }) => {
+      const base = (floor - 1) * per + (id - 1) * 6;
+      return [0, 3].flatMap((offset) =>
+        element.R.map((row) =>
+          floor ? row.reduce((sum, value, j) => sum + value * u[base + offset + j], 0) : 0,
+        ),
+      );
+    });
+    return localEndForces(element, d, loadIndex, geometric);
+  }
+  function maxResidual(matrix, u, load) {
+    let residual = 0;
+    for (let i = 0; i < u.length; i++) {
+      let sum = -load[i];
+      for (let j = 0; j < u.length; j++) sum += matrix[i * u.length + j] * u[j];
+      residual = Math.max(residual, Math.abs(sum));
+    }
+    return residual;
+  }
   function transverseLoad(L, load, breaks = [0, L]) {
     const f = new Float64Array(12);
     for (let j = 1; j < breaks.length; j++) {
@@ -306,6 +364,12 @@
       E = 4700 * Math.sqrt(p.fc) * 1000,
       G = E / (2 * (1 + p.poisson));
     const floorMass = Array.from({ length: p.floors }, () => ({ w: 0, x: 0, y: 0, j: 0 }));
+    const planBounds = Object.fromEntries(
+      ['x', 'y'].map((axis) => {
+        const values = g.nodes.map((node) => node[axis]);
+        return [axis, [Math.min(...values), Math.max(...values)]];
+      }),
+    );
     const beamProfiles = g.beams.map((edge) => ({ edge, ...beamLoads(p, edge) }));
     function map(node, d) {
       if (node.floor === 0) return [];
@@ -330,6 +394,13 @@
       m.x += w * x;
       m.y += w * y;
       m.j += j + w * ((x - g.center.x) ** 2 + (y - g.center.y) ** 2);
+    }
+    function assemble(matrix, local, maps) {
+      for (let i = 0; i < 12; i++)
+        for (let j = 0; j < 12; j++)
+          if (local[i][j])
+            for (const [ii, ci] of maps[i])
+              for (const [jj, cj] of maps[j]) matrix[ii * n + jj] += ci * cj * local[i][j];
     }
     function element(a, b, kind, section) {
       const dx = [b.x - a.x, b.y - a.y, b.z - a.z],
@@ -364,11 +435,7 @@
               if (Math.abs(R[i % 3][j] * c) > 1e-14) row.push([id, R[i % 3][j] * c]);
           maps.push(row);
         }
-      for (let i = 0; i < 12; i++)
-        for (let j = 0; j < 12; j++)
-          if (k[i][j])
-            for (const [ii, ci] of maps[i])
-              for (const [jj, cj] of maps[j]) K[ii * n + jj] += ci * cj * k[i][j];
+      assemble(K, k, maps);
       const e = {
         a,
         b,
@@ -449,7 +516,8 @@
     });
     function lateral(forces, axis, sign = 1, ax = 1) {
       const f = new Float64Array(n),
-        dim = axis === 'x' ? g.depth : g.width;
+        [min, max] = planBounds[axis === 'x' ? 'y' : 'x'],
+        dim = max - min;
       floorMass.forEach((m, i) => {
         const o = i * per,
           F = forces[i];
@@ -474,11 +542,68 @@
       });
       return 2 * Math.PI * Math.sqrt(msum / dot(a.u, a.load));
     }
-    function recover(e, u, loadIndex = -1) {
+    function diaphragmCompliance(cholesky = l) {
+      const size = 3 * p.floors;
+      const dofs = Array.from({ length: size }, (_, i) => Math.floor(i / 3) * per + (i % 3));
+      const matrix = Array.from({ length: size }, () => new Float64Array(size));
+      const load = new Float64Array(n);
+      for (const [column, dof] of dofs.entries()) {
+        load[dof] = 1;
+        const u = solve(cholesky, load, n);
+        load[dof] = 0;
+        for (let row = column; row < size; row++)
+          matrix[row][column] = matrix[column][row] = u[dofs[row]];
+      }
+      return matrix;
+    }
+    function diaphragmMotion(floorActions, cholesky = l) {
+      const load = new Float64Array(n);
+      floorActions.forEach((force, i) => load.set(force, i * per));
+      return solve(cholesky, load, n);
+    }
+    function recover(e, u, loadIndex = -1, geometric) {
       const d = e.maps.map((m) => m.reduce((s, [i, c]) => s + c * u[i], 0));
-      return e.k.map(
-        (row, i) => dot(Array.from(row), d) - (loadIndex >= 0 ? e.loads[loadIndex][i] : 0),
+      return localEndForces(e, d, loadIndex, geometric);
+    }
+    function tangentModel(dead = 1, live = 1) {
+      const tangent = new Float64Array(K);
+      const geometric = elements.map((e) => {
+        const kg = geometricFromGravity(
+          e,
+          recover(e, solutions[0], 0),
+          recover(e, solutions[1], 1),
+          dead,
+          live,
+        );
+        assemble(tangent, kg, e.maps);
+        return kg;
+      });
+      const cholesky = factor(tangent, n, true);
+      return cholesky ? { tangent, cholesky, geometric } : null;
+    }
+    function modalTangent() {
+      const state = tangentModel();
+      return (
+        state && {
+          geometric: state.geometric,
+          diaphragmCompliance: () => diaphragmCompliance(state.cholesky),
+          diaphragmMotion: (floorActions) => diaphragmMotion(floorActions, state.cholesky),
+        }
       );
+    }
+    function secondOrderLateral(cases, dead = 1, live = 1) {
+      const state = tangentModel(dead, live);
+      if (!state) return { status: 'nonPositive' };
+      const { tangent, cholesky } = state;
+      const responses = [];
+      for (const { load } of cases) {
+        const u = solve(cholesky, load, n);
+        const residual = maxResidual(tangent, u, load);
+        const tolerance = 1e-8 * Math.max(1, ...load.map(Math.abs));
+        if (!Number.isFinite(residual) || residual > tolerance) return { status: 'equilibrium' };
+        responses.push({ u, residual });
+      }
+      return { status: 'solved', responses };
     }
     function actions(e, u, loadIndex = -1, end = 0) {
       const v = recover(e, u, loadIndex),
@@ -517,12 +642,7 @@
       }
       return levels;
     }
-    let residual = 0;
-    for (let i = 0; i < n; i++) {
-      let s = -vectors[0][i];
-      for (let j = 0; j < n; j++) s += K[i * n + j] * solutions[0][j];
-      residual = Math.max(residual, Math.abs(s));
-    }
+    const residual = maxResidual(K, solutions[0], vectors[0]);
     const gravityBase = elements
       .filter((e) => e.kind === 'column' && e.a.floor === 0)
       .reduce((s, e) => s + actions(e, solutions[0], 0)[0], 0);
@@ -550,11 +670,17 @@
       per,
       elements,
       floorMass,
+      planBounds,
       totalWeight,
       gravity,
       solutions,
       period,
+      diaphragmCompliance,
+      diaphragmMotion,
+      modalTangent,
+      recover,
       lateral,
+      secondOrderLateral,
       actions,
       beamEnds,
       checks: { residual, gravityBase, expectedDead, gravityError: gravityBase - expectedDead },
@@ -562,6 +688,9 @@
   }
   const api = Object.freeze({
     stiffness,
+    geometricStiffness,
+    geometricFromGravity,
+    fullEndForces,
     factor,
     solve,
     transverseLoad,

@@ -17,7 +17,9 @@
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="assets/style.css?v=0.6.0" />
     <link rel="stylesheet" href="assets/structure.css?v=0.6.0" />
-    <link rel="stylesheet" href="assets/portal.css?v=0.6.0" />
+    <link rel="stylesheet" href="assets/portal.css?v=0.6.0-revision" />
+    <script src="assets/project-review.js?v=0.6.0-modal" defer></script>
+    <script src="assets/navigation.js?v=0.6.0-pdelta-modal" defer></script>
     <script src="data/municipios.js" defer></script>
     <script src="assets/engine.js?v=0.6.0" defer></script>
     <script src="assets/project.js?v=0.6.0" defer></script>
@@ -40,7 +42,7 @@
     <script src="assets/beam-splice-ui.js?v=0.6.0" defer></script>
     <script src="assets/column-splice.js?v=0.6.0" defer></script>
     <script src="assets/column-splice-ui.js?v=0.6.0" defer></script>
-    <script src="assets/structure-ui.js?v=0.6.0" defer></script>
+    <script src="assets/structure-ui.js?v=0.6.0-modal" defer></script>
   </head>
   <body class="building-app" data-topic="concreto">
     <noscript
@@ -71,10 +73,17 @@
     </header>
     <nav class="module-nav" aria-label="Módulos" id="building-navigation">
       <a href="./">Inicio</a>
-      <a href="espectros.html" data-topic="sismo">A · Sismo</a>
-      <a href="cargas.html" data-topic="cargas">B · Cargas</a>
-      <a href="#interaction-panel" data-topic="concreto" aria-current="page">C · Concreto</a>
+      <a href="espectros.html" data-topic="sismo" data-module-menu="sismo">A · Sismo</a>
+      <a href="cargas.html" data-topic="cargas" data-module-menu="cargas">B · Cargas</a>
+      <a
+        href="#interaction-panel"
+        data-topic="concreto"
+        data-module-menu="concreto"
+        aria-current="page"
+        >C · Concreto</a
+      >
       <a href="index.html#indice-nsr">Índice NSR-10</a>
+      <a href="ayuda.html">Ayuda</a>
     </nav>
     <main class="building-main" id="building-workspace">
       <section class="building-intro">
@@ -84,8 +93,12 @@
           <p>Geometría, cargas y materiales compartidos para comparar DMO y DES.</p>
         </div>
         <div class="scope-tag">
-          <strong>ANÁLISIS PRELIMINAR</strong><span>Pórtico 3D · primer orden · FHE</span
-          ><a href="#scope">Condiciones del análisis ↓</a>
+          <strong>ANÁLISIS PRELIMINAR</strong><span>Pórtico 3D · primer orden · FHE</span>
+          <a href="#resumen-proyecto">Ver resumen del proyecto ↓</a>
+          <a href="#analisis-proyecto">Ver análisis de resultados ↓</a>
+          <a href="#irregularidades">Revisar irregularidades ↓</a>
+          <a href="ayuda.html#columnas">Guía de cálculo de columnas</a>
+          <a href="#scope">Condiciones del análisis ↓</a>
         </div>
       </section>
       <div class="building-tools" aria-label="Herramientas del proyecto">
@@ -156,6 +169,9 @@
             </p>
           </section>
           <div id="calculated-results" hidden>
+            <div data-project-review="overview"></div>
+            <div data-project-review="analysis"></div>
+            <div data-project-review="configuration"></div>
             <section
               id="building-facts"
               class="building-facts"
