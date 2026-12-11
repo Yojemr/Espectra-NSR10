@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Guías de Espectra para interpretar cargas, respuesta sísmica y verificaciones de concreto según la NSR-10."
+    />
+    <title>Ayuda · Espectra NSR-10</title>
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <script src="assets/theme.js?v=0.7.0"></script>
+    <link rel="stylesheet" href="assets/style.css?v=0.7.0" />
+    <link rel="stylesheet" href="assets/portal.css?v=0.7.0" />
+    <link rel="stylesheet" href="assets/help.css?v=0.7.0" />
+    <script src="assets/navigation.js?v=0.7.0" defer></script>
+  </head>
+  <body class="help-page">
+    <noscript
+      ><div class="js-notice">Activa JavaScript para utilizar las calculadoras.</div></noscript
+    >
+    <a class="skip" href="#contenido">Ir al contenido</a>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Espectra, inicio"
+        ><svg viewBox="0 0 34 34" aria-hidden="true">
+          <path d="M3 25h5l5-18 6 21 5-13 3 10h5" />
+        </svg>
+        <span>espectra<span class="brand-dot">.</span></span></a
+      >
+      <span class="top-caption">INGENIERÍA ESTRUCTURAL <span>/</span> COLOMBIA</span>
+      <div class="top-actions">
+        <button type="button" id="theme-toggle" class="theme-toggle" hidden>
+          <span id="theme-label">Modo oscuro</span>
+        </button>
+        <a
+          class="code-link"
+          href="https://github.com/Yojemr/Espectra-NSR10"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Repositorio</a
+        >
+      </div>
+    </header>
+    <nav class="module-nav" aria-label="Módulos">
+      <a href="./">Inicio</a>
+      <a href="espectros.html" data-topic="sismo" data-module-menu="sismo">A · Sismo</a>
+      <a href="cargas.html#cargas-proyecto" data-topic="cargas" data-module-menu="cargas"
+        >B · Cargas</a
+      >
+      <a href="estructura.html#interaction-panel" data-topic="concreto" data-module-menu="concreto"
+        >C · Concreto</a
+      >
+      <a href="index.html#indice-nsr">Índice NSR-10</a>
+      <a href="ayuda.html" aria-current="page">Ayuda</a>
+    </nav>
+    <main id="contenido" class="guide-main">
+      <header class="guide-intro">
+        <h1>Ayuda de Espectra</h1>
+        <p>
+          Guías para preparar el modelo, seguir los cálculos y leer los resultados que muestra cada
+          herramienta.
+        </p>
+        <a class="repo-button" href="#columnas">Ver guía de columnas</a>
+      </header>
+      <div class="guide-layout">
+        <aside class="guide-sidebar panel">
+          <nav aria-labelledby="guide-index">
+            <h2 id="guide-index">En esta página</h2>
+            <ul>
+              <li><a href="#columnas">Columnas de concreto</a></li>
+              <li><a href="#ejemplo-santa-marta">Ejemplo de Santa Marta</a></li>
+              <li><a href="#cargas-y-combinaciones">Cargas y combinaciones</a></li>
+              <li><a href="#vigas-y-nudos">Vigas y nudos</a></li>
+              <li><a href="#sismo-y-estabilidad">Sismo, derivas y estabilidad</a></li>
+              <li><a href="#fuentes">Fuentes normativas</a></li>
+            </ul>
+          </nav>
+        </aside>
+        <div class="guide-content">
+          <section
+            id="columnas"
+            class="guide-card panel"
+            data-topic="concreto"
+            aria-labelledby="guide-columns"
+          >
+            <p class="eyebrow">TÍTULO C · CONCRETO</p>
+            <h2 id="guide-columns">Cómo revisar una columna</h2>
+            <p>
+              El cálculo compara las solicitaciones que llegan al tramo con la resistencia de su
+              sección y con las condiciones de detallado. Identifica la columna por sus ejes, el
+              piso del tramo y el extremo de la combinación crítica.
+            </p>
+            <ol class="guide-steps">
+              <li>
+                <h3>Prepara el modelo y selecciona el tramo</h3>
+                <p>
+                  Define el sitio, la geometría, los apoyos, las cargas y las rigideces del pórtico.
+                  En <strong>Pórtico de análisis</strong> selecciona la columna en planta y el piso
+                  en el alzado. En Concreto registra f′<sub>c</sub>, f<sub>y</sub>, dimensiones b y
+                  h, recubrimiento, barras y estribos. Recalcula y comprueba la disposición en la
+                  sección acotada.
+                </p>
+                <a class="guide-link" href="cargas.html#portico-analisis"
+                  >Seleccionar en el pórtico</a
+                >
+              </li>
+              <li>
+                <h3>Identifica las demandas simultáneas</h3>
+                <p>
+                  En <strong>Combinaciones de la columna</strong> selecciona la capacidad de
+                  disipación moderada (DMO) o especial (DES), según el sistema. De una misma fila
+                  toma P<sub>u</sub>, M<sub>ux</sub> y M<sub>uy</sub> en el mismo extremo. Conserva
+                  los signos y registra la combinación, el patrón de carga viva y los componentes
+                  sísmicos. Espectra usa compresión positiva.
+                </p>
+                <a class="guide-link" href="cargas.html#combinaciones-columna"
+                  >Ver tabla de combinaciones</a
+                >
+              </li>
+              <li>
+                <h3>Construye y lee la interacción axial–flexión</h3>
+                <p>
+                  El cálculo de resistencia varía la profundidad y la orientación del eje neutro.
+                  Para cada estado obtiene las deformaciones de las barras, aplica el bloque
+                  equivalente de compresión del concreto y suma fuerzas y momentos. El factor φ
+                  depende del estado de deformación. Al fijar P<sub>u</sub>, el corte de la
+                  superficie de diseño da el contorno resistente M<sub>x</sub>–M<sub>y</sub> de esa
+                  combinación.
+                </p>
+                <dl class="guide-definitions">
+                  <div>
+                    <dt>Curva nominal</dt>
+                    <dd>
+                      Resistencia calculada de la sección, expresada como P<sub>n</sub> y
+                      M<sub>n</sub>.
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Curva de diseño</dt>
+                    <dd>Resistencia reducida por φ, con el límite axial de la sección.</dd>
+                  </div>
+                  <div>
+                    <dt>Punto de demanda</dt>
+                    <dd>
+                      Si cae fuera del contorno biaxial a su P<sub>u</sub>, supera la resistencia
+                      calculada. Los diagramas P–M<sub>x</sub> y P–M<sub>y</sub> muestran
+                      proyecciones para leer cada eje.
+                    </dd>
+                  </div>
+                </dl>
+                <a class="guide-link" href="estructura.html#interaction-panel"
+                  >Abrir diagramas de interacción</a
+                >
+              </li>
+              <li>
+                <h3>Comprueba cortante, confinamiento y empalmes</h3>
+                <p>
+                  Revisa el cortante en ambos ejes con el criterio del régimen correspondiente.
+                  Después contrasta la cuantía longitudinal, el recubrimiento, el soporte lateral de
+                  las barras y el espaciamiento de estribos en las zonas confinadas y fuera de
+                  ellas. En el empalme verifica la longitud disponible, el intervalo donde se coloca
+                  y el confinamiento del tramo.
+                </p>
+                <div class="guide-actions">
+                  <a class="guide-link" href="estructura.html#seccion-columna"
+                    >Ver sección y confinamiento</a
+                  >
+                  <a class="guide-link" href="estructura.html#empalmes-columnas"
+                    >Revisar empalme de columna</a
+                  >
+                </div>
+              </li>
+              <li>
+                <h3>Revisa la conexión y registra el resultado</h3>
+                <p>
+                  La ecuación C.21-4 compara
+                  <strong>ΣM<sub>nc</sub> ≥ 1,2 ΣM<sub>nb</sub></strong> en las caras del nudo. Suma
+                  las resistencias nominales de columnas y vigas con los momentos en oposición y
+                  revisa ambos sentidos en cada dirección de análisis. Usa los axiales mayorados que
+                  sean congruentes con las fuerzas laterales. En Espectra, el estado
+                  <strong>Pendiente</strong> indica que la comprobación necesita capacidades o datos
+                  del detalle.
+                </p>
+                <a class="guide-link" href="estructura.html#nudo"
+                  >Revisar columna fuerte–viga débil</a
+                >
+              </li>
+            </ol>
+            <aside class="guide-note" aria-label="Alcance de la comprobación">
+              Espectra obtiene las solicitaciones de diseño de concreto del pórtico elástico de
+              primer orden. La comparación P–Δ bajo D + L nominales y la revisión de esbeltez para
+              las combinaciones de diseño son comprobaciones distintas.
+            </aside>
+            <p class="guide-references">
+              <a
+                href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=103"
+                >NSR-10 C.7</a
+              >
+              <a
+                href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=151"
+                >NSR-10 C.10</a
+              >
+              <a
+                href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=186"
+                >C.11</a
+              >
+              <a
+                href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=256"
+                >C.12.16–17</a
+              >
+              <a
+                href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=379"
+                >C.21.3</a
+              >
+              <a
+                href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=390"
+                >C.21.6</a
+              >
+              <a href="https://cancilleria.gov.co/normograma/compilacion/docs/decreto_0092_2011.htm"
+                >Decreto 092 de 2011</a
+              >
+            </p>
+          </section>
+          <section
+            id="ejemplo-santa-marta"
+            class="guide-card panel"
+            data-topic="concreto"
+            aria-labelledby="guide-example"
+          >
+            <h2 id="guide-example">Ejemplo de Santa Marta</h2>
+            <p>
+              La sección inicial usa 400 × 400 mm, ocho barras No. 6 de 284 mm² cada una, f′<sub
+                >c</sub
+              >
+              = 21 MPa y f<sub>y</sub> = 420 MPa. El chequeo manual reproduce el límite axial en
+              compresión para esta sección con estribos.
+            </p>
+            <dl class="guide-example-values">
+              <div>
+                <dt>Área bruta, A<sub>g</sub></dt>
+                <dd>160.000 mm²</dd>
+              </div>
+              <div>
+                <dt>Acero longitudinal, A<sub>st</sub></dt>
+                <dd>2.272 mm²</dd>
+              </div>
+              <div>
+                <dt>Cuantía longitudinal, A<sub>st</sub> / A<sub>g</sub></dt>
+                <dd>1,42 %</dd>
+              </div>
+            </dl>
+            <div class="guide-formulas">
+              <p>
+                P<sub>0</sub> = [0,85 f′<sub>c</sub> (A<sub>g</sub> − A<sub>st</sub>) + f<sub
+                  >y</sub
+                >
+                A<sub>st</sub>] / 1.000
+              </p>
+              <p>
+                P<sub>0</sub> = [0,85 × 21 × (160.000 − 2.272) + 420 × 2.272] / 1.000 = 3.769,68 kN
+              </p>
+              <p>
+                <strong>φ P<sub>n,máx</sub> = 0,75 × 0,65 × 3.769,68 = 1.837,72 kN</strong>
+              </p>
+            </div>
+            <p class="reading-guide">
+              El producto de MPa por mm² da N y la división por 1.000 da kN. El 0,75 de C.10.3.6.2
+              limita la resistencia axial máxima de la columna con estribos. El 0,65 es φ para la
+              compresión controlada de esta sección. Si P<sub>u</sub> supera 1.837,72 kN en
+              compresión, la capacidad axial se excede con cualquier momento. Para valores
+              admisibles de P<sub>u</sub>, la demanda debe quedar sobre el contorno biaxial o en su
+              interior.
+            </p>
+            <p class="guide-references">
+              <a
+                href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=136"
+                >NSR-10 C.9.3.2.2</a
+              >
+              <a
+                href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=153"
+                >C.10.3.6.2</a
+              >
+            </p>
+          </section>
+          <section
+            id="cargas-y-combinaciones"
+            class="guide-card panel"
+            data-topic="cargas"
+            aria-labelledby="guide-loads"
+          >
+            <p class="eyebrow">TÍTULO B · CARGAS</p>
+            <h2 id="guide-loads">De la losa a las combinaciones</h2>
+            <ol class="guide-short-steps">
+              <li>
+                Separa la carga muerta D y la carga viva L del piso en kN/m². Verifica la ocupación
+                y el alcance de los pesos propios incluidos.
+              </li>
+              <li>
+                Revisa las áreas aferentes de cada panel. Con la idealización a 45°, multiplica la
+                carga superficial del panel por su ancho aferente en la posición x de la viga. El
+                resultado es la carga lineal aportada por ese panel en kN/m. Contrasta el equilibrio
+                de cada viga con sus reacciones.
+              </li>
+              <li>
+                Consulta los factores y los patrones de cada caso mayorado. Las familias básicas
+                representadas en el modelo son 1,4D, 1,2D + 1,6L, 1,2D + L + E y 0,9D + E, con E
+                reducido por R para las demandas de diseño. Los términos adicionales dependen de las
+                acciones presentes en el proyecto.
+              </li>
+            </ol>
+            <div class="guide-actions">
+              <a class="guide-link" href="cargas.html#cargas-vigas">Ver cargas de losa a vigas</a>
+              <a class="guide-link" href="cargas.html#combinaciones-viga"
+                >Ver combinaciones de viga</a
+              >
+            </div>
+            <p class="guide-references">
+              <a
+                href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/2titulo-b-nsr-100.pdf"
+                >NSR-10, Título B</a
+              >
+              <a href="https://cancilleria.gov.co/normograma/compilacion/docs/decreto_0092_2011.htm"
+                >B.2.4 modificado por el Decreto 092 de 2011</a
+              >
+            </p>
+          </section>
+          <section
+            id="vigas-y-nudos"
+            class="guide-card panel"
+            data-topic="concreto"
+            aria-labelledby="guide-beams"
+          >
+            <p class="eyebrow">TÍTULO C · CONCRETO</p>
+            <h2 id="guide-beams">Vigas y nudos</h2>
+            <ol class="guide-short-steps">
+              <li>
+                Selecciona una viga, un piso y un régimen. Compara |M<sub>u</sub>| con φM<sub
+                  >n</sub
+                >
+                para cada sentido de flexión y revisa el acero de cada cara.
+              </li>
+              <li>
+                Comprueba cortante entre caras de apoyo. En los extremos y el centro pueden gobernar
+                demandas y separaciones de estribos diferentes.
+              </li>
+              <li>
+                Registra las capacidades en las caras del nudo. Revisa por separado la relación
+                columna–viga, el cortante del nudo, el confinamiento y el desarrollo de las barras.
+              </li>
+            </ol>
+            <div class="guide-actions">
+              <a class="guide-link" href="estructura.html#flexion-vigas">Abrir flexión de vigas</a>
+              <a class="guide-link" href="estructura.html#nudo">Abrir revisión de nudos</a>
+            </div>
+            <p class="guide-references">
+              <a
+                href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf"
+                >NSR-10 C.10, C.11, C.12 y C.21</a
+              >
+            </p>
+          </section>
+          <section
+            id="sismo-y-estabilidad"
+            class="guide-card panel"
+            data-topic="sismo"
+            aria-labelledby="guide-seismic"
+          >
+            <p class="eyebrow">TÍTULO A · SISMO</p>
+            <h2 id="guide-seismic">Sismo, derivas y estabilidad</h2>
+            <ol class="guide-short-steps">
+              <li>
+                Elige municipio, perfil de suelo y grupo de uso. Revisa las condiciones de sitio y
+                la aplicabilidad del método de fuerza horizontal equivalente.
+              </li>
+              <li>
+                Consulta fuerzas y derivas por eje. La fuerza de piso se aplica en ese nivel,
+                mientras que el cortante de entrepiso acumula las fuerzas de los niveles superiores
+                y del propio piso. La deriva mide el desplazamiento relativo entre pisos.
+              </li>
+              <li>
+                Revisa las irregularidades e identifica el piso que gobierna el índice Q =
+                P<sub>i</sub>Δ<sub>cm</sub> / (V<sub>i</sub>h<sub>pi</sub>). P<sub>i</sub> es la
+                carga nominal D + L acumulada hasta cubierta, Δ<sub>cm</sub> es la deriva medida
+                sobre la vertical del centro de masa del piso, V<sub>i</sub> es el cortante sin
+                reducir por R y h<sub>pi</sub> es la altura de entrepiso. En segundo orden observa
+                cómo cambian los desplazamientos y las derivas bajo D + L nominales.
+              </li>
+            </ol>
+            <div class="guide-actions">
+              <a class="guide-link" href="respuesta-sismica.html#irregularidades"
+                >Revisar irregularidades</a
+              >
+              <a class="guide-link" href="respuesta-sismica.html#analisis-modal"
+                >Explorar modos de vibración</a
+              >
+              <a class="guide-link" href="respuesta-sismica.html#diafragma-flexible"
+                >Comparar diafragmas</a
+              >
+              <a class="guide-link" href="respuesta-sismica.html#respuesta-espectral"
+                >Consultar fuerzas y derivas modales</a
+              >
+              <a class="guide-link" href="respuesta-sismica.html#verificacion-derivas"
+                >Verificar derivas del centro de masa</a
+              >
+              <a class="guide-link" href="respuesta-sismica.html#pdelta-espectral"
+                >Comparar derivas modales con P–Δ</a
+              >
+              <a class="guide-link" href="cargas.html#combinaciones-espectrales"
+                >Consultar combinaciones espectrales</a
+              >
+              <a class="guide-link" href="respuesta-sismica.html#estabilidad"
+                >Revisar estabilidad P–Δ</a
+              >
+            </div>
+            <p class="guide-references">
+              <a
+                href="https://idrd.gov.co/sites/default/files/documentos/Construcciones/titulo-a-nsr-100.pdf"
+                >NSR-10 A.2, A.3, A.4 y A.6</a
+              >
+            </p>
+          </section>
+          <section id="fuentes" class="guide-card panel" aria-labelledby="guide-sources">
+            <h2 id="guide-sources">Fuentes normativas</h2>
+            <ul class="guide-source-list">
+              <li>
+                <a
+                  href="https://idrd.gov.co/sites/default/files/documentos/Construcciones/titulo-a-nsr-100.pdf"
+                  >Título A · Diseño y construcción sismo resistente</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/2titulo-b-nsr-100.pdf"
+                  >Título B · Cargas</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf"
+                  >Título C · Concreto estructural</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://cancilleria.gov.co/normograma/compilacion/docs/decreto_0092_2011.htm"
+                  >Decreto 092 de 2011 · Correcciones al reglamento</a
+                >
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="./">espectra.</a>
+      <span class="site-credit">
+        <a href="https://github.com/Yojemr">Juan Esteban Maya Rodriguez</a>
+        <span aria-hidden="true">·</span>
+        <span class="site-version">v0.7.0</span></span
+      >
+      <a href="https://github.com/Yojemr/Espectra-NSR10" target="_blank" rel="noopener noreferrer"
+        >Repositorio</a
+      >
+    </footer>
+  </body>
+</html>

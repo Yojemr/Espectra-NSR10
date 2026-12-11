@@ -10,11 +10,13 @@
     />
     <title>Espectra · NSR-10</title>
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
-    <script src="assets/theme.js?v=0.6.0"></script>
-    <link rel="stylesheet" href="assets/style.css?v=0.6.0" />
-    <link rel="stylesheet" href="assets/portal.css" />
+    <script src="assets/theme.js?v=0.7.0"></script>
+    <link rel="stylesheet" href="assets/style.css?v=0.7.0" />
+    <link rel="stylesheet" href="assets/portal.css?v=0.7.0" />
+    <script src="assets/project-review.js?v=0.7.0" defer></script>
+    <script src="assets/navigation.js?v=0.7.0" defer></script>
     <script src="data/zonas-amenaza.js" defer></script>
-    <script src="assets/portal.js?v=0.6.0" defer></script>
+    <script src="assets/portal.js?v=0.7.0" defer></script>
   </head>
   <body class="portal">
     <noscript
@@ -44,10 +46,15 @@
     </header>
     <nav class="module-nav" aria-label="Módulos">
       <a href="./" aria-current="page">Inicio</a>
-      <a href="espectros.html" data-topic="sismo">A · Sismo</a>
-      <a href="cargas.html#cargas-proyecto" data-topic="cargas">B · Cargas</a>
-      <a href="estructura.html#interaction-panel" data-topic="concreto">C · Concreto</a>
+      <a href="espectros.html" data-topic="sismo" data-module-menu="sismo">A · Sismo</a>
+      <a href="cargas.html#cargas-proyecto" data-topic="cargas" data-module-menu="cargas"
+        >B · Cargas</a
+      >
+      <a href="estructura.html#interaction-panel" data-topic="concreto" data-module-menu="concreto"
+        >C · Concreto</a
+      >
       <a href="#indice-nsr">Índice NSR-10</a>
+      <a href="ayuda.html">Ayuda</a>
     </nav>
     <main id="contenido">
       <section class="intro portal-intro">
@@ -106,6 +113,50 @@
           ><small>TÍTULO C · DISEÑO</small><strong>Columnas y refuerzo</strong></a
         >
       </nav>
+      <section class="portal-section" id="orden-analisis" aria-labelledby="portal-analysis-heading">
+        <h2 id="portal-analysis-heading">Análisis sísmico del edificio</h2>
+        <div class="portal-analysis" data-topic="sismo">
+          <a class="panel portal-analysis-card" href="respuesta-sismica.html#fuerzas-sismicas">
+            <p class="eyebrow">NSR-10 · A.4 / A.6</p>
+            <h3>Primer orden</h3>
+            <p>
+              Consulta el cortante basal, la distribución de fuerzas sísmicas y las derivas por
+              piso.
+            </p>
+            <span>Ver fuerzas sísmicas y derivas <span aria-hidden="true">→</span></span>
+          </a>
+          <a class="panel portal-analysis-card" href="respuesta-sismica.html#segundo-orden">
+            <p class="eyebrow">NSR-10 · A.6.2.3 / C.10.10.4</p>
+            <h3>Segundo orden</h3>
+            <p>
+              Compara desplazamientos y derivas al incorporar la rigidez geométrica bajo D + L
+              nominales.
+            </p>
+            <span>Comparar ambos órdenes <span aria-hidden="true">→</span></span>
+          </a>
+        </div>
+      </section>
+      <section
+        class="portal-section panel project-review-panel"
+        id="revision-edificio"
+        aria-labelledby="portal-review-heading"
+      >
+        <h2 id="portal-review-heading">Revisión del edificio</h2>
+        <nav class="project-review-links" aria-label="Revisión estructural">
+          <a href="respuesta-sismica.html#resumen-proyecto">Resumen</a>
+          <a href="respuesta-sismica.html#analisis-proyecto">Análisis de resultados</a>
+          <a href="respuesta-sismica.html#irregularidades">Irregularidades</a>
+        </nav>
+        <details data-project-review-preview>
+          <summary>Consultar el edificio activo en esta pestaña</summary>
+          <p class="reading-guide" role="status"></p>
+          <div data-project-review-output hidden>
+            <div data-project-review="overview"></div>
+            <div data-project-review="analysis"></div>
+            <div data-project-review="configuration"></div>
+          </div>
+        </details>
+      </section>
       <section id="herramientas" class="portal-section" aria-labelledby="portal-tools">
         <h2 id="portal-tools">Herramientas</h2>
         <div class="portal-tools">
@@ -223,7 +274,7 @@
       <span class="site-credit">
         <a href="https://github.com/Yojemr">Juan Esteban Maya Rodriguez</a>
         <span aria-hidden="true">·</span>
-        <span class="site-version">v0.6.0</span></span
+        <span class="site-version">v0.7.0</span></span
       >
       <a href="https://github.com/Yojemr/Espectra-NSR10" target="_blank" rel="noopener noreferrer"
         >Repositorio</a

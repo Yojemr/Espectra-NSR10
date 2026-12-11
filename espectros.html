@@ -5,21 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f6f5f0" />
     <meta name="color-scheme" content="light dark" />
-    <script src="assets/theme.js?v=0.6.0"></script>
+    <script src="assets/theme.js?v=0.7.0"></script>
     <meta
       name="description"
       content="Calculadora interactiva de espectros elásticos de pseudoaceleración, pseudovelocidad y desplazamiento según la NSR-10 colombiana."
     />
     <title>Espectra · NSR-10</title>
-    <link rel="icon" href="assets/icon.svg?v=0.6.0" type="image/svg+xml" />
-    <link rel="stylesheet" href="assets/style.css?v=0.6.0" />
-    <link rel="stylesheet" href="assets/portal.css?v=0.6.0" />
+    <link rel="icon" href="assets/icon.svg?v=0.7.0" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/style.css?v=0.7.0" />
+    <link rel="stylesheet" href="assets/portal.css?v=0.7.0" />
+    <script src="assets/project-review.js?v=0.7.0" defer></script>
+    <script src="assets/navigation.js?v=0.7.0" defer></script>
     <script src="data/municipios.js" defer></script>
-    <script src="assets/engine.js?v=0.6.0" defer></script>
-    <script src="assets/cases.js?v=0.6.0" defer></script>
-    <script src="assets/charts.js?v=0.6.0" defer></script>
-    <script src="assets/oscillator.js?v=0.6.0" defer></script>
-    <script src="assets/app.js?v=0.6.0" defer></script>
+    <script src="assets/engine.js?v=0.7.0" defer></script>
+    <script src="assets/cases.js?v=0.7.0" defer></script>
+    <script src="assets/charts.js?v=0.7.0" defer></script>
+    <script src="assets/oscillator.js?v=0.7.0" defer></script>
+    <script src="assets/app.js?v=0.7.0" defer></script>
   </head>
   <body data-topic="sismo">
     <noscript
@@ -36,7 +38,7 @@
       >
       <span class="top-caption">DINÁMICA ESTRUCTURAL <span>/</span> COLOMBIA</span>
       <div class="top-actions">
-        <span class="version-badge">v0.6.0</span
+        <span class="version-badge">v0.7.0</span
         ><button
           type="button"
           id="theme-toggle"
@@ -58,10 +60,17 @@
     </header>
     <nav class="module-nav" aria-label="Módulos">
       <a href="./">Inicio</a>
-      <a href="espectros.html" data-topic="sismo" aria-current="page">A · Sismo</a>
-      <a href="cargas.html#cargas-proyecto" data-topic="cargas">B · Cargas</a>
-      <a href="estructura.html#interaction-panel" data-topic="concreto">C · Concreto</a>
+      <a href="espectros.html" data-topic="sismo" data-module-menu="sismo" aria-current="page"
+        >A · Sismo</a
+      >
+      <a href="cargas.html#cargas-proyecto" data-topic="cargas" data-module-menu="cargas"
+        >B · Cargas</a
+      >
+      <a href="estructura.html#interaction-panel" data-topic="concreto" data-module-menu="concreto"
+        >C · Concreto</a
+      >
       <a href="index.html#indice-nsr">Índice NSR-10</a>
+      <a href="ayuda.html">Ayuda</a>
     </nav>
     <main>
       <div id="app-error" class="error-box" role="alert" hidden></div>
@@ -594,13 +603,38 @@
           </details>
         </div>
       </section>
+      <section
+        class="portal-section panel project-review-panel"
+        id="revision-edificio"
+        aria-labelledby="spectra-review-heading"
+      >
+        <h2 id="spectra-review-heading">Revisión del edificio</h2>
+        <p class="reading-guide">
+          La revisión corresponde al edificio activo en esta pestaña. Los parámetros del espectro se
+          trasladan al edificio al usar el sitio en Fuerzas y derivas o Cargas.
+        </p>
+        <nav class="project-review-links" aria-label="Revisión estructural">
+          <a href="respuesta-sismica.html#resumen-proyecto">Resumen</a>
+          <a href="respuesta-sismica.html#analisis-proyecto">Análisis de resultados</a>
+          <a href="respuesta-sismica.html#irregularidades">Irregularidades</a>
+        </nav>
+        <details data-project-review-preview>
+          <summary>Consultar el edificio activo en esta pestaña</summary>
+          <p class="reading-guide" role="status"></p>
+          <div data-project-review-output hidden>
+            <div data-project-review="overview"></div>
+            <div data-project-review="analysis"></div>
+            <div data-project-review="configuration"></div>
+          </div>
+        </details>
+      </section>
     </main>
     <footer class="site-footer">
       <a class="footer-brand" href="./">espectra.</a>
       <span class="site-credit">
         <a href="https://github.com/Yojemr">Juan Esteban Maya Rodriguez</a>
         <span aria-hidden="true">·</span>
-        <span class="site-version">v0.6.0</span></span
+        <span class="site-version">v0.7.0</span></span
       >
       <a href="https://github.com/Yojemr/Espectra-NSR10" target="_blank" rel="noopener noreferrer"
         >Repositorio</a

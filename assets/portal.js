@@ -25,11 +25,25 @@
       'respuesta-sismica.html#fuerzas-sismicas',
     ],
     [
+      'A.5',
+      'Análisis modal',
+      'Explora los modos del edificio y su contribución a la respuesta en X e Y.',
+      'sismo',
+      'respuesta-sismica.html#analisis-modal',
+    ],
+    [
       'A.6',
       'Derivas de piso',
       'Compara los desplazamientos de dos pisos consecutivos del pórtico.',
       'sismo',
       'respuesta-sismica.html#derivas',
+    ],
+    [
+      'A.6.2.3',
+      'Estabilidad y P–Δ',
+      'Compara los índices de estabilidad de entrepiso y localiza los niveles que requieren revisión.',
+      'sismo',
+      'respuesta-sismica.html#estabilidad',
     ],
     [
       'Apéndice A-4',
@@ -259,7 +273,24 @@
               [65, 169],
             ];
       line(curve, 4);
-    } else if (code === 'A.4' || code === 'A.6') {
+    } else if (code === 'A.5') {
+      for (const [origin, shift] of [
+        [80, [0, 14, 34, 53]],
+        [260, [0, -27, -19, 16]],
+      ]) {
+        const elevations = shift.map((dx, i) => [origin + dx, 169 - 42 * i]);
+        line(elevations, 3);
+        line(
+          elevations.map(([x, y]) => [x + 58, y]),
+          3,
+        );
+        for (const [x, y] of elevations)
+          line([
+            [x, y],
+            [x + 58, y],
+          ]);
+      }
+    } else if (code === 'A.4' || code === 'A.6' || code === 'A.6.2.3') {
       line([
         [145, 169],
         [145, 41],

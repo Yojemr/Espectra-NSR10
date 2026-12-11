@@ -1,5 +1,11 @@
 (function (root) {
   'use strict';
+  const irregularities =
+    typeof module !== 'undefined' && module.exports
+      ? require('./irregularities.js')
+      : root.EspectraIrregularities;
+  const modalAnalysis =
+    typeof module !== 'undefined' && module.exports ? require('./modal.js') : root.EspectraModal;
   function jointBeamCapacities(p, g, node) {
     const Beam =
       root.EspectraBeamFlexure ??
@@ -31,7 +37,44 @@
     return axes;
   }
 
-  function analyze(input, { includeBeamEnds = false } = {}) {
+  function pDelta(vertical, shear, height, cmDrift, cmDisplacement) {
+    const q = (vertical * cmDrift) / (shear * height);
+    const factor = q > 0.3 ? null : q > 0.1 ? 1 / (1 - q) : 1;
+    const additional = factor === null ? null : factor === 1 ? 0 : (cmDisplacement * q) / (1 - q);
+    return { q, factor, additional, cmDrift, cmDisplacement };
+  }
+
+  function centerMotion(u, floor, model, geometry, axis) {
+    const x = axis === 'x',
+      mass = model.floorMass[floor],
+      lever = x ? geometry.center.y - mass.cy : mass.cx - geometry.center.x;
+    const translation = (i) => {
+      if (i < 0) return 0;
+      const offset = i * model.per;
+      return u[offset + Number(!x)] + u[offset + 2] * lever;
+    };
+    const current = translation(floor);
+    return {
+      cmDisplacement: Math.abs(current),
+      cmDrift: Math.abs(current - translation(floor - 1)),
+    };
+  }
+
+  function periodLimit(project, spectrum) {
+    const height = project.floors * project.storyHeight;
+    return {
+      ta:
+        project.floors <= 12 && project.storyHeight <= 3
+          ? 0.1 * project.floors
+          : 0.047 * height ** 0.9,
+      cu: Math.max(1.2, 1.75 - 1.2 * project.site.av * spectrum.fv),
+    };
+  }
+
+  function analyze(
+    input,
+    { includeBeamEnds = false, includeSecondOrder = false, includeModal = false } = {},
+  ) {
     const P = root.EspectraProject,
       F = root.EspectraFrame,
       S = root.EspectraSection,
@@ -54,13 +97,23 @@
       nominal = S.surface(p.section, steel, p.fc, p.fy, p.es, false),
       probable = S.surface(p.section, steel, p.fc, 1.25 * p.fy, p.es, false);
     const height = p.floors * p.storyHeight,
-      ta = p.floors <= 12 && p.storyHeight <= 3 ? 0.1 * p.floors : 0.047 * height ** 0.9,
-      cu = Math.max(1.2, 1.75 - 1.2 * p.site.av * spectrum.fv);
+      { ta, cu } = periodLimit(p, spectrum);
     const periods = { x: model.period('x'), y: model.period('y') },
       used = { x: Math.min(periods.x, cu * ta), y: Math.min(periods.y, cu * ta) };
+    let modal;
+    if (includeModal) {
+      try {
+        modal = modalAnalysis.analyze(model, g, spectrum, cu * ta);
+      } catch (error) {
+        modal = { error: error.message };
+      }
+    }
     const lateral = {},
-      storeys = {};
+      storeys = {},
+      gravityPerFloor = (model.gravity.totalDead + model.gravity.totalLive) / p.floors;
     for (const axis of ['x', 'y']) {
+      const ortho = axis === 'x' ? 'y' : 'x',
+        extrem = model.planBounds[ortho].map((v) => v - g.center[ortho]);
       const sa = N.atPeriod(used[axis], spectrum).sa,
         vs = sa * model.totalWeight,
         k = used[axis] <= 0.5 ? 1 : used[axis] >= 2.5 ? 2 : 0.75 + 0.5 * used[axis];
@@ -68,35 +121,29 @@
         sum = weights.reduce((a, v) => a + v, 0),
         forces = weights.map((v) => (v / sum) * vs);
       lateral[axis] = [-1, 1].map((sign) => model.lateral(forces, axis, sign));
-      let shear = 0,
-        above = 0;
+      let shear = 0;
       storeys[axis] = Array(p.floors);
       for (let i = p.floors - 1; i >= 0; i--) {
         shear += forces[i];
-        above += model.floorMass[i].w;
+        const vertical = (p.floors - i) * gravityPerFloor,
+          stability = [],
+          torsion = [];
         let drift = 0,
-          cmDrift = 0,
-          ax = 1,
-          irregularity = 1;
-        for (const caseData of lateral[axis]) {
+          ax = 1;
+        for (const [index, caseData] of lateral[axis].entries()) {
           const o = i * model.per,
             u = caseData.u,
             prev = i ? o - model.per : -1,
             ix = axis === 'x' ? 0 : 1;
           const du = u[o + ix] - (i ? u[prev + ix] : 0),
             dr = u[o + 2] - (i ? u[prev + 2] : 0),
-            theta = u[o + 2],
-            m = model.floorMass[i];
-          const coord = axis === 'x' ? m.cy - g.center.y : m.cx - g.center.x;
-          cmDrift = Math.max(cmDrift, Math.abs(du + (axis === 'x' ? -dr : dr) * coord));
-          const extrem =
-            axis === 'x'
-              ? [-g.center.y, g.depth - g.center.y]
-              : [-g.center.x, g.width - g.center.x];
+            theta = u[o + 2];
+          const { cmDrift, cmDisplacement } = centerMotion(u, i, model, g, axis);
+          stability.push(pDelta(vertical, shear, p.storyHeight, cmDrift, cmDisplacement));
           const drifts = extrem.map((v) => Math.abs(du + (axis === 'x' ? -dr : dr) * v));
           drift = Math.max(drift, ...drifts);
           const avg = (drifts[0] + drifts[1]) / 2;
-          if (avg > 1e-12) irregularity = Math.max(irregularity, Math.max(...drifts) / avg);
+          torsion.push({ ratio: avg > 1e-12 ? Math.max(...drifts) / avg : 1, drifts, index });
           const disp = extrem.map((v) => Math.abs(u[o + ix] + (axis === 'x' ? -theta : theta) * v)),
             dav = (disp[0] + disp[1]) / 2;
           if (dav > 1e-12) ax = Math.max(ax, Math.min(3, (Math.max(...disp) / (1.2 * dav)) ** 2));
@@ -108,10 +155,29 @@
           force: forces[i],
           shear,
           drift: drift / p.storyHeight,
-          q: (above * cmDrift) / (shear * p.storyHeight),
+          q: Math.max(...stability.map((entry) => entry.q)),
+          vertical,
+          stability,
           ax,
-          irregularity,
+          torsion,
         };
+      }
+    }
+    let secondOrder;
+    if (includeSecondOrder) {
+      const analysis = model.secondOrderLateral([...lateral.x, ...lateral.y]);
+      secondOrder = { status: analysis.status };
+      if (analysis.status === 'solved') {
+        for (const [axis, start] of [
+          ['x', 0],
+          ['y', 2],
+        ]) {
+          secondOrder[axis] = storeys[axis].map((_, i) =>
+            analysis.responses
+              .slice(start, start + 2)
+              .map(({ u }) => centerMotion(u, i, model, g, axis)),
+          );
+        }
       }
     }
     const column = model.elements.find(
@@ -282,17 +348,8 @@
       };
     }
     const hazard = N.hazard(p.site.aa, p.site.av),
-      irregular = g.panels.length !== (p.x.length - 1) * (p.y.length - 1),
-      fheAllowed =
-        hazard === 'Baja' ||
-        (hazard === 'Intermedia' && p.site.group === 'I') ||
-        (!irregular &&
-          p.floors <= 20 &&
-          height <= 60 &&
-          !(
-            ['D', 'E'].includes(p.site.soil) && Math.max(...Object.values(used)) > 2 * spectrum.tc
-          )) ||
-        (p.floors <= 6 && height <= 18);
+      configuration = irregularities.assess(p, g, storeys, hazard, periods, spectrum.tc),
+      fheAllowed = ['low', 'intermediate', 'small', 'regular'].includes(configuration.method);
     const issues = [];
     if (!fheAllowed)
       issues.push(
@@ -312,12 +369,13 @@
     issues.push(
       'Modelo del pórtico de primer orden. Esbeltez local, durabilidad y anclajes quedan fuera de su alcance.',
     );
-    if (irregular)
+    if (configuration.plan.corner || configuration.plan.complex)
       issues.push(
         'Planta con entrantes; diafragma idealizado como rígido, sin verificación de flexibilidad en su plano.',
       );
     return {
       project: p,
+      hazard,
       geometry: g,
       steel,
       periods,
@@ -330,8 +388,11 @@
       faceMoments,
       spectrum,
       storeys,
+      ...(includeSecondOrder && { secondOrder }),
+      ...(includeModal && { modal }),
       regimes,
       checks: model.checks,
+      configuration,
       issues,
       fheAllowed,
       maxAx,
@@ -344,7 +405,7 @@
       sectionSurface: design,
     };
   }
-  const api = Object.freeze({ analyze });
+  const api = Object.freeze({ analyze, pDelta, periodLimit });
   root.EspectraBuilding = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

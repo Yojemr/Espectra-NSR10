@@ -8,6 +8,10 @@
     loadsPage = topic === 'cargas',
     concretePage = topic === 'concreto',
     responsePage = topic === 'sismo';
+  const renderModal = responsePage ? EspectraModalView.mount($('analisis-modal'), fmt) : null;
+  const renderSpectralCases = loadsPage
+    ? EspectraSpectralCasesView.mount($('combinaciones-espectrales'), fmt)
+    : null;
   const movedSections = new Map([
     ['#cargas-proyecto', 'cargas.html'],
     ['#desglose-gravitacional', 'cargas.html'],
@@ -21,7 +25,8 @@
     return true;
   }
   if (redirectMovedSection()) return;
-  const sessionKey = 'espectra.building.active.v1';
+  const review = globalThis.EspectraProjectReview,
+    sessionKey = review.sessionKey;
   function sessionProject() {
     try {
       const saved = sessionStorage.getItem(sessionKey);
@@ -706,7 +711,7 @@
           : 'Calculando el pórtico y la resistencia de la sección…',
     );
     try {
-      worker = new Worker('assets/structure-worker.js?v=0.6.0');
+      worker = new Worker(review.workerUrl);
       worker.onmessage = (event) => {
         if (event.data.id !== request) return;
         worker.terminate();
@@ -736,7 +741,13 @@
           ),
         );
       };
-      worker.postMessage({ id, project: p, includeBeamEnds: loadsPage || concretePage });
+      worker.postMessage({
+        id,
+        project: p,
+        includeBeamEnds: loadsPage || concretePage,
+        includeSecondOrder: true,
+        includeModal: true,
+      });
     } catch (e) {
       error(e);
     }
@@ -775,7 +786,11 @@
       [
         'Q máximo',
         fmt(maxQ, 3),
-        maxQ > 0.1 ? 'Requiere evaluación de segundo orden' : 'Diagnóstico de estabilidad global',
+        maxQ > 0.3
+          ? 'Supera 0,30 · revisión adicional'
+          : maxQ > 0.1
+            ? 'Requiere considerar P–Δ'
+            : 'Índice de estabilidad global con D + L',
       ],
       [
         'T adoptado X / Y',
@@ -1108,10 +1123,153 @@
     wrap.append(table);
     $('joint-results').replaceChildren(wrap);
   }
+  function stabilityResults(levels) {
+    const choice = $('stability-case').value;
+    const scale = Math.max(
+      0.3,
+      ...Object.values(result.storeys)
+        .flat()
+        .map((level) => level.q),
+    );
+    const rows = levels.map((level) => {
+      const index =
+        choice === 'max' ? Number(level.stability[1].q > level.stability[0].q) : Number(choice);
+      return { level, index, ...level.stability[index] };
+    });
+    const worst = rows.reduce((a, b) => (b.q > a.q ? b : a));
+    const zone = (item) => (item.factor === null ? 'review' : item.factor > 1 ? 'amplify' : 'low');
+    const labels = {
+      review: 'Revisión adicional',
+      amplify: 'Considerar P–Δ',
+      low: 'Sin amplificación por Q',
+    };
+    const section = $('estabilidad');
+    section.style.setProperty('--q-trigger', `${(100 * 0.1) / scale}%`);
+    section.style.setProperty('--q-limit', `${(100 * 0.3) / scale}%`);
+    $('stability-summary').textContent =
+      `Q máximo = ${fmt(worst.q, 4)} · piso ${worst.level.floor} · altura de entrepiso ${fmt(result.project.storyHeight, 2)} m. ` +
+      labels[zone(worst)] +
+      '.';
+    $('stability-fhe').hidden = result.fheAllowed;
+    $('stability-profile').replaceChildren(
+      ...rows.map((item) => {
+        const row = el('li');
+        const track = el('span', undefined, 'response-track stability-track');
+        const bar = el('span');
+        track.setAttribute('aria-hidden', 'true');
+        track.dataset.zone = zone(item);
+        bar.style.inlineSize = `${(100 * item.q) / scale}%`;
+        track.append(bar);
+        row.append(el('span', `Piso ${item.level.floor}`), track, el('strong', fmt(item.q, 4)));
+        return row;
+      }),
+    );
+    $('stability-results').tBodies[0].replaceChildren(
+      ...rows.map((item) => {
+        const tr = el('tr');
+        const floor = el('th', item.level.floor);
+        floor.scope = 'row';
+        tr.append(floor);
+        const available = item.factor !== null && result.fheAllowed;
+        for (const value of [
+          item.index ? '+5 %' : '−5 %',
+          fmt(item.level.vertical, 2),
+          fmt(item.level.shear, 2),
+          fmt(item.cmDrift * 1000, 2),
+          fmt(item.cmDisplacement * 1000, 2),
+          fmt(item.q, 4),
+          available ? fmt(item.factor, 4) : '—',
+          available ? fmt(item.additional * 1000, 2) : '—',
+        ])
+          tr.append(el('td', value));
+        const state = el('td', result.fheAllowed ? labels[zone(item)] : 'FHE referencial');
+        state.dataset.zone = zone(item);
+        tr.append(state);
+        return tr;
+      }),
+    );
+  }
+  function secondOrderResults() {
+    const analysis = result.secondOrder,
+      summary = $('second-order-summary'),
+      output = $('second-order-output'),
+      axis = $('second-order-axis').value,
+      sign = Number($('second-order-case').value);
+    output.hidden = analysis.status !== 'solved';
+    $('second-order-fhe').hidden = result.fheAllowed;
+    $('second-order-q').hidden =
+      !result.fheAllowed || !result.storeys[axis].some(({ stability }) => stability[sign].q > 0.3);
+    if (analysis.status === 'nonPositive') {
+      summary.textContent = 'La matriz tangente pierde rigidez positiva con D + L.';
+      return;
+    }
+    if (analysis.status === 'equilibrium') {
+      summary.textContent = 'El cálculo no alcanzó la tolerancia de equilibrio numérico.';
+      return;
+    }
+    const height = result.project.storyHeight;
+    const rows = analysis[axis]
+      .map((after, i) => ({
+        floor: i + 1,
+        before: result.storeys[axis][i].stability[sign],
+        after: after[sign],
+      }))
+      .reverse();
+    const roof = rows[0],
+      maxDrift = rows.reduce((a, b) => (b.after.cmDrift > a.after.cmDrift ? b : a));
+    summary.textContent =
+      `Cubierta: ${fmt(1000 * roof.before.cmDisplacement, 2)} → ${fmt(1000 * roof.after.cmDisplacement, 2)} mm. ` +
+      `Deriva máxima del centro de masa en segundo orden: ${fmt((100 * maxDrift.after.cmDrift) / height, 3)} % · piso ${maxDrift.floor}.`;
+    const scale = Math.max(
+      Number.EPSILON,
+      ...['x', 'y'].flatMap((dir) =>
+        result.storeys[dir].flatMap((level, i) =>
+          level.stability.flatMap((entry, j) => [
+            entry.cmDisplacement,
+            analysis[dir][i][j].cmDisplacement,
+          ]),
+        ),
+      ),
+    );
+    $('second-order-profile').replaceChildren(
+      ...rows.map(({ floor, before, after }) => {
+        const row = el('li'),
+          track = el('span', undefined, 'second-order-tracks'),
+          firstBar = el('span', undefined, 'second-order-first'),
+          secondBar = el('span', undefined, 'second-order-second');
+        firstBar.style.inlineSize = `${(100 * before.cmDisplacement) / scale}%`;
+        secondBar.style.inlineSize = `${(100 * after.cmDisplacement) / scale}%`;
+        track.append(firstBar, secondBar);
+        row.append(
+          el('span', `Piso ${floor}`),
+          track,
+          el('strong', fmt(1000 * after.cmDisplacement, 2)),
+        );
+        return row;
+      }),
+    );
+    $('second-order-results').tBodies[0].replaceChildren(
+      ...rows.map(({ floor, before, after }) => {
+        const tr = el('tr'),
+          heading = el('th', floor);
+        heading.scope = 'row';
+        tr.append(heading);
+        for (const value of [
+          fmt(1000 * before.cmDisplacement, 2),
+          fmt(1000 * after.cmDisplacement, 2),
+          fmt((100 * before.cmDrift) / height, 3),
+          fmt((100 * after.cmDrift) / height, 3),
+        ])
+          tr.append(el('td', value));
+        return tr;
+      }),
+    );
+  }
   function forces() {
     const axis = $('force-axis').value,
       levels = [...result.storeys[axis]].reverse(),
       maxDrift = Math.max(...levels.map((level) => level.drift));
+    $('stability-axis').value = axis;
     factCards([
       ['Cortante basal Vₛ', fmt(levels.at(-1).shear, 2) + ' kN', 'ΣFᵢ de la dirección elegida'],
       ['Período adoptado T', fmt(result.used[axis], 3) + ' s', 'Mínimo entre Rayleigh y CᵤTₐ'],
@@ -1170,6 +1328,8 @@
     applicability.hidden = result.fheAllowed;
     applicability.textContent =
       'El proyecto queda fuera de los criterios de aplicabilidad de FHE evaluados en el modelo (A.3.4.2).';
+    stabilityResults(levels);
+    secondOrderResults();
   }
   function cases() {
     const rows = result.regimes[$('cases-regime').value].cases,
@@ -1413,13 +1573,26 @@
       envelope.maxM.m,
     ]);
   }
+  function reviewTarget(href, { axis, sign }) {
+    if (href === '#segundo-orden') {
+      $('second-order-axis').value = axis;
+      if (sign !== undefined) $('second-order-case').value = String(sign);
+      if (result) secondOrderResults();
+    } else {
+      $('force-axis').value = axis;
+      if (href === '#estabilidad') $('stability-case').value = 'max';
+      if (result) forces();
+    }
+  }
   function render() {
     $('calculated-results').hidden = false;
     $('calculated-results').classList.remove('stale-results');
+    review.render(result, responsePage ? reviewTarget : undefined);
     if (loadsPage) {
       $('export-cases').disabled = false;
       gravity();
       cases();
+      renderSpectralCases(result);
       const select = $('beam-load-select');
       const previous = select.value || linkedSite.get('viga');
       select.replaceChildren(
@@ -1438,6 +1611,7 @@
     }
     if (responsePage) {
       forces();
+      renderModal(result);
       return;
     }
     facts();
@@ -1615,6 +1789,17 @@
   $('force-axis')?.addEventListener('change', () => {
     if (result) forces();
   });
+  $('stability-axis')?.addEventListener('change', (event) => {
+    $('force-axis').value = event.target.value;
+    if (result) forces();
+  });
+  $('stability-case')?.addEventListener('change', () => {
+    if (result) stabilityResults([...result.storeys[$('force-axis').value]].reverse());
+  });
+  for (const id of ['second-order-axis', 'second-order-case'])
+    $(id)?.addEventListener('change', () => {
+      if (result) secondOrderResults();
+    });
   $('save-project').addEventListener('click', () => {
     try {
       const p = read();
@@ -1719,6 +1904,13 @@
     else section.scrollIntoView();
   }
   window.addEventListener('hashchange', moveToSection);
+  if (responsePage && ['x', 'y'].includes(linkedSite.get('eje'))) {
+    const sign = linkedSite.get('caso');
+    reviewTarget(location.hash, {
+      axis: linkedSite.get('eje'),
+      sign: ['0', '1'].includes(sign) ? Number(sign) : undefined,
+    });
+  }
   put(project);
   moveToSection();
   calculate();
