@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## 0.7.0 — 2026-12-11
+
+- Navegación por capítulo, guía de Ayuda y resúmenes del proyecto con claves de lectura y revisión de irregularidades en planta y altura.
+- Estabilidad estática de entrepiso mediante Q y comparación de primer y segundo orden con rigidez geométrica bajo D + L nominales.
+- Análisis modal con animación, masa participante, combinación CQC y ajuste de cortante basal. Comparación de diafragmas rígido y flexible con rigidez de membrana editable.
+- Respuesta espectral por piso y por barra. Verificación de derivas del centro de masa, aviso de estabilidad y comparación modal con P–Δ.
+- Envolventes espectrales por componente para B.2.4-5 y B.2.4-7, con siete patrones de carga viva y selección DMO/DES.
+- 101 pruebas automatizadas, contraste matricial independiente y verificación en navegador de los recorridos de sismo, cargas y ayuda.
+
 ## 0.6.0 — 2026-12-04
 
 - Portada de la herramienta con mapa colombiano de amenaza sísmica, capítulos navegables y estilos por título. Secciones independientes para sismo, cargas y concreto con el proyecto activo compartido.

@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
   const sessionKey = 'espectra.building.active.v1';
-  const workerUrl = 'assets/structure-worker.js?v=0.6.0-pdelta-modal';
+  const workerUrl = 'assets/structure-worker.js?v=0.7.0';
   const $ = (id) => document.getElementById(id);
   const fmt = (n, digits = 1) => n.toLocaleString('es-CO', { maximumFractionDigits: digits });
   function el(tag, content, cssClass) {

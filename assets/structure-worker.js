@@ -1,17 +1,17 @@
 'use strict';
 importScripts(
-  '../data/municipios.js?v=0.6.0',
-  'engine.js?v=0.6.0',
-  'project.js?v=0.6.0',
-  'frame.js?v=0.6.0-pdelta-modal',
-  'reinforcement.js?v=0.6.0',
-  'section.js?v=0.6.0',
-  'beam-flexure.js?v=0.6.0',
-  'irregularities.js?v=0.6.0-configuracion',
-  'modal.js?v=0.6.0-pdelta-modal',
-  'diaphragm.js?v=0.6.0-pdelta-modal',
-  'spectral-response.js?v=0.6.0-pdelta-modal',
-  'building.js?v=0.6.0-diafragma',
+  '../data/municipios.js?v=0.7.0',
+  'engine.js?v=0.7.0',
+  'project.js?v=0.7.0',
+  'frame.js?v=0.7.0',
+  'reinforcement.js?v=0.7.0',
+  'section.js?v=0.7.0',
+  'beam-flexure.js?v=0.7.0',
+  'irregularities.js?v=0.7.0',
+  'modal.js?v=0.7.0',
+  'diaphragm.js?v=0.7.0',
+  'spectral-response.js?v=0.7.0',
+  'building.js?v=0.7.0',
 );
 self.onmessage = ({ data }) => {
   try {

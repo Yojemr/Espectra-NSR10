@@ -8,7 +8,7 @@ Aplicación para explorar los espectros elásticos de **pseudoaceleración, pseu
 
 Funciona en GitHub Pages. El cálculo se ejecuta en el navegador; no requiere cuenta ni servidor de cálculo. La portada está en `index.html`. El módulo de espectros también permite abrir `espectros.html` directamente. El módulo estructural usa un Web Worker y requiere GitHub Pages o un servidor HTTP local.
 
-**Versión del código: 0.6.0**. GitHub Pages publica la revisión integrada en `main`. La primera versión publicada corresponde a la versión interna 0.1.0.
+**Versión del código: 0.7.0**. GitHub Pages publica la revisión integrada en `main`. La primera versión publicada corresponde a la versión interna 0.1.0.
 
 ## Funciones
 
@@ -301,6 +301,10 @@ assets/style.css            Diseño adaptable y ambos modos
 assets/project.js           Esquema validado y geometría del proyecto
 assets/dead-loads.js        Composición de carga muerta superficial
 assets/frame.js             Pórtico 3D, cargas, solución y equilibrio
+assets/modal.js             Modos con diafragma rígido y combinación CQC
+assets/diaphragm.js         Membranas, masa distribuida y modos del diafragma flexible
+assets/spectral-response.js Respuesta espectral por piso y por barra
+assets/spectral-checks.js   Derivas de A.6 y envolventes espectrales de B.2.4
 assets/reinforcement.js     Geometría compartida de barras, estribos y ganchos
 assets/section.js           Compatibilidad, interacción y detallado
 assets/building.js          FHE, combinaciones y comparación DMO/DES
@@ -328,6 +332,8 @@ El archivo generado se mantiene fuera del formateador para conservar su reproduc
 ### Validación
 
 Las pruebas incluyen espectros y catálogo completo, compatibilidad de casos anteriores, oscilador, soluciones analíticas de barra/ménsula, equilibrio de cargas consistentes y reacciones globales, capacidad axial independiente, deformaciones y φ, flexión biaxial y convergencia angular, combinaciones y conservación de cargas gravitacionales entre DMO/DES, y regresiones de espaciamientos. La geometría de refuerzo se contrasta con radios mínimos, extensiones de ganchos, recubrimiento, ajuste de esquinas, simetría y profundidad efectiva. La revisión de navegador cubre importación/exportación, datos inválidos, actualización del modelo, temas y vistas móviles.
+
+La versión 0.7.0 incluye 101 pruebas automatizadas. Para Santa Marta se contrastaron con un cálculo matricial independiente los períodos, la masa modal, el cortante combinado, las derivas y las acciones en extremos seleccionados, incluidas las del análisis linealizado con P–Δ. Con la membrana ilustrativa y siete modos, el primer período cambia de 4,158 a 5,172 s y la deriva máxima ajustada del centro de masa en Y cambia de 2,814 % a 4,635 % en el piso 3. Los pisos 2 a 4 conservan la indicación de inestabilidad potencial. El contraste con MIDAS descrito a continuación corresponde a los casos estáticos de primer orden.
 
 ### Contraste con MIDAS GEN NX
 
