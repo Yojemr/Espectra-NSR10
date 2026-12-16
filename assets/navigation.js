@@ -45,6 +45,8 @@
       ['Anclaje de vigas', 'C.21.7', 'estructura.html#anclaje-vigas'],
       ['Empalmes de columnas', 'C.12 · C.21', 'estructura.html#empalmes-columnas'],
       ['Empalmes de vigas', 'C.12 · C.21', 'estructura.html#empalmes-vigas'],
+      ['Zapatas aisladas', 'C.15 · H.4', 'zapatas.html'],
+      ['Pilas con campana', 'C.15.11 · H.4.4', 'pilas.html'],
     ],
   };
 

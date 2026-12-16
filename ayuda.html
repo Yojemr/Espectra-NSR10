@@ -10,11 +10,11 @@
     />
     <title>Ayuda · Espectra NSR-10</title>
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
-    <script src="assets/theme.js?v=0.7.0"></script>
-    <link rel="stylesheet" href="assets/style.css?v=0.7.0" />
-    <link rel="stylesheet" href="assets/portal.css?v=0.7.0" />
-    <link rel="stylesheet" href="assets/help.css?v=0.7.0" />
-    <script src="assets/navigation.js?v=0.7.0" defer></script>
+    <script src="assets/theme.js?v=0.7.1"></script>
+    <link rel="stylesheet" href="assets/style.css?v=0.7.1" />
+    <link rel="stylesheet" href="assets/portal.css?v=0.7.1" />
+    <link rel="stylesheet" href="assets/help.css?v=0.7.1" />
+    <script src="assets/navigation.js?v=0.7.1" defer></script>
   </head>
   <body class="help-page">
     <noscript
@@ -420,6 +420,29 @@
               >
             </p>
           </section>
+          <section class="guide-card panel" aria-labelledby="guide-footing">
+            <h2 id="guide-footing">Zapatas aisladas</h2>
+            <p>
+              Compara la presión de servicio con la admisible del estudio geotécnico. Si la presión
+              lineal de una esquina es negativa, revisa el área comprimida del caso. Para diseñar el
+              concreto, consulta los cortantes y momentos de los cortes con cargas mayoradas.
+            </p>
+            <div class="guide-actions">
+              <a class="guide-link" href="zapatas.html">Abrir diseño de zapatas</a>
+            </div>
+          </section>
+          <section class="guide-card panel" aria-labelledby="guide-pier">
+            <h2 id="guide-pier">Pilas con campana</h2>
+            <p>
+              Ingresa la presión admisible del estrato de punta y la carga de servicio centrada.
+              Compara el diámetro teórico con el diámetro adoptado. Usa el corte radial para revisar
+              la geometría y los resultados del fuste para comprobar los límites axiales y las
+              cuantías mínimas. El modelo de punta desprecia la fricción lateral.
+            </p>
+            <div class="guide-actions">
+              <a class="guide-link" href="pilas.html">Abrir predimensionamiento de pilas</a>
+            </div>
+          </section>
           <section id="fuentes" class="guide-card panel" aria-labelledby="guide-sources">
             <h2 id="guide-sources">Fuentes normativas</h2>
             <ul class="guide-source-list">
@@ -457,7 +480,7 @@
       <span class="site-credit">
         <a href="https://github.com/Yojemr">Juan Esteban Maya Rodriguez</a>
         <span aria-hidden="true">·</span>
-        <span class="site-version">v0.7.0</span></span
+        <span class="site-version">v0.7.1</span></span
       >
       <a href="https://github.com/Yojemr/Espectra-NSR10" target="_blank" rel="noopener noreferrer"
         >Repositorio</a

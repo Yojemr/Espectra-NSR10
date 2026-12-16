@@ -8,7 +8,7 @@ Aplicación para explorar los espectros elásticos de **pseudoaceleración, pseu
 
 Funciona en GitHub Pages. El cálculo se ejecuta en el navegador; no requiere cuenta ni servidor de cálculo. La portada está en `index.html`. El módulo de espectros también permite abrir `espectros.html` directamente. El módulo estructural usa un Web Worker y requiere GitHub Pages o un servidor HTTP local.
 
-**Versión del código: 0.7.0**. GitHub Pages publica la revisión integrada en `main`. La primera versión publicada corresponde a la versión interna 0.1.0.
+**Versión del código: 0.7.1**. GitHub Pages publica la revisión integrada en `main`. La primera versión publicada corresponde a la versión interna 0.1.0.
 
 ## Funciones
 
@@ -180,6 +180,22 @@ Las demandas y las verificaciones de concreto usan el pórtico de **primer orden
 La sección es uniforme en todo el edificio. El pórtico estático usa secciones uniformes y bases empotradas. Las familias de carga implementadas no incluyen viento, nieve, presión de suelo, fluidos o cargas especiales de cubierta. Estas cargas y otros elementos solo quedan representados si están debidamente incorporados a las entradas aplicables. Los siete patrones de carga viva no agotan todas las distribuciones posibles.
 
 Referencias principales: títulos A, B y [C de la NSR-10](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf); [Decreto 092 de 2011](https://normas.cra.gov.co/gestor/docs/decreto_0092_2011.htm) y [Decreto 340 de 2012](https://normas.cra.gov.co/gestor/docs/decreto_0340_2012.htm). Se revisaron también las modificaciones de los decretos 945 de 2017 y 1711 de 2021 para delimitar el alcance. La interfaz identifica las referencias de cada comprobación implementada; una comprobación satisfecha no implica cumplimiento global del edificio.
+
+## Zapatas aisladas
+
+[Zapatas aisladas](zapatas.html) verifica una base rectangular con columna interior y cargas concurrentes. El ejemplo de clase compara el contacto de una base de 3,30 m con las solicitaciones de servicio y mayoradas de los apuntes. La presión admisible neta del ejemplo es 198,4 kPa y las presiones se reproducen con los pesos adicionales en cero. El espesor y el armado iniciales se pueden editar.
+
+El cálculo integra una presión lineal sobre la zona comprimida y verifica el equilibrio en ambos ejes. La tabla muestra las cuatro presiones de esquina y el índice del núcleo para cada combinación. Para el caso mayorado seleccionado se muestran las franjas de corte, su presión media integrada y los tres límites de punzonamiento. En flexión se revisan la parrilla inferior controlada por tracción, el acero mínimo, la distribución de la dirección corta, el espaciamiento y el desarrollo recto. La verificación de aplastamiento en la zapata aplica el área confinante de C.10.14. La transferencia en la interfaz requiere comprobar también el concreto de la columna y el detalle de las barras. [NSR-10 · C.15](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=299) · [NSR-10 · H.4](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/8titulo-h-nsr-100.pdf#page=19).
+
+El tanteo de base cuadrada busca el lado mínimo que satisface contacto completo y presión admisible en servicio. El visor 3D muestra el concreto y las dos capas de la parrilla con el recubrimiento y los diámetros calculados.
+
+Los casos pueden ingresarse manualmente, incluidos los de MIDAS. La importación desde el proyecto activo obtiene acciones concurrentes de la base para D + L y las combinaciones gravitacionales implementadas en el pórtico. El signo de My se convierte a la convención de presión local. El usuario indica los datos geotécnicos, las combinaciones de sismo aplicables y el peso adicional de cada caso.
+
+## Pilas con campana
+
+[Pilas con campana](pilas.html) predimensiona la punta circular con carga axial centrada y cero aporte de fricción lateral. La geometría admite fuste macizo o hueco, campana maciza y carga axial de servicio ajustable. El ejemplo N7 utiliza 200 kPa como hipótesis académica de sensibilidad. La aplicación muestra la relación entre capacidad de punta y diámetro, las dimensiones con el criterio docente de altura y el volumen. El modelo 3D incluye una vista exterior y un corte radial.
+
+Los límites de compresión del fuste se evalúan con los componentes D, L y E ingresados según C.15.11.3. La tabla C.15.11-1 aporta la cuantía, el número mínimo de barras, la longitud de armado y el refuerzo transversal mínimo de referencia. La resistencia local de la campana, la respuesta lateral, el asentamiento y el detalle del dado requieren las acciones y recomendaciones del estudio geotécnico. [NSR-10 · C.15.11](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=306) · [NSR-10 · H.4.4](https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/8titulo-h-nsr-100.pdf#page=20).
 
 ## Guía de uso
 
