@@ -1,20 +1,26 @@
 'use strict';
 importScripts(
-  '../data/municipios.js?v=0.7.0',
-  'engine.js?v=0.7.0',
-  'project.js?v=0.7.0',
-  'frame.js?v=0.7.0',
-  'reinforcement.js?v=0.7.0',
-  'section.js?v=0.7.0',
-  'beam-flexure.js?v=0.7.0',
-  'irregularities.js?v=0.7.0',
-  'modal.js?v=0.7.0',
-  'diaphragm.js?v=0.7.0',
-  'spectral-response.js?v=0.7.0',
-  'building.js?v=0.7.0',
+  '../data/municipios.js?v=0.7.1',
+  'engine.js?v=0.7.1',
+  'project.js?v=0.7.1',
+  'frame.js?v=0.7.1',
+  'footing-import.js?v=0.7.1',
+  'reinforcement.js?v=0.7.1',
+  'section.js?v=0.7.1',
+  'beam-flexure.js?v=0.7.1',
+  'irregularities.js?v=0.7.1',
+  'modal.js?v=0.7.1',
+  'diaphragm.js?v=0.7.1',
+  'spectral-response.js?v=0.7.1',
+  'building.js?v=0.7.1',
 );
 self.onmessage = ({ data }) => {
   try {
+    if (data.kind === 'footing-base') {
+      const project = EspectraProject.validate(data.project);
+      self.postMessage({ result: EspectraFootingImport.gravityCases(project, data.column) });
+      return;
+    }
     if (['flexible-diaphragm', 'spectral-response', 'spectral-second-order'].includes(data.kind)) {
       const project = EspectraProject.validate(data.project);
       const geometry = EspectraProject.geometry(project);

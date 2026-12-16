@@ -109,6 +109,20 @@
       'estructura.html#cortante-vigas',
     ],
     [
+      'C.15 · H.4',
+      'Zapatas aisladas',
+      'Comprueba las presiones de contacto, el cortante, el punzonamiento y la parrilla inferior.',
+      'concreto',
+      'zapatas.html',
+    ],
+    [
+      'C.15.11 · H.4.4',
+      'Pilas con campana',
+      'Dimensiona la punta y consulta los límites axiales y el refuerzo mínimo del fuste.',
+      'concreto',
+      'pilas.html',
+    ],
+    [
       'C.21.5',
       'Momentos en caras de nudo',
       'Registra el armado por extremo y calcula su resistencia nominal y probable.',

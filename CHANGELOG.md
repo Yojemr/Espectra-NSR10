@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 0.7.1 — 2026-12-16
+
+- Diseño de zapatas aisladas con tanteo de base cuadrada, presiones por combinación, punzonamiento biaxial, cortante por cara, flexión y desarrollo de la parrilla.
+- Predimensionamiento de pilas con campana a compresión centrada por punta, con fuste macizo o hueco, sensibilidad geotécnica y comprobaciones básicas de compresión y refuerzo mínimo.
+- Visores 3D interactivos para la parrilla de la zapata y el corte radial de la pila. Acceso desde C · Concreto y Ayuda.
+- 109 pruebas automatizadas y contraste de la zapata N7 de Santa Marta con los 15 escenarios del informe de cimentaciones.
+
 ## 0.7.0 — 2026-12-11
 
 - Navegación por capítulo, guía de Ayuda y resúmenes del proyecto con claves de lectura y revisión de irregularidades en planta y altura.

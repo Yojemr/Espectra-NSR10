@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Presiones de contacto y diseño de zapatas aisladas rectangulares según NSR-10."
+    />
+    <title>Zapatas aisladas · Espectra NSR-10</title>
+    <script src="assets/theme.js?v=0.7.1"></script>
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/style.css?v=0.7.1" />
+    <link rel="stylesheet" href="assets/structure.css?v=0.7.1" />
+    <link rel="stylesheet" href="assets/portal.css?v=0.7.1" />
+    <link rel="stylesheet" href="assets/footing.css?v=0.7.1" />
+    <script src="assets/navigation.js?v=0.7.1" defer></script>
+    <script src="data/municipios.js" defer></script>
+    <script src="assets/project.js?v=0.7.1" defer></script>
+    <script src="assets/footing.js?v=0.7.1" defer></script>
+    <script src="assets/footing-ui.js?v=0.7.1" defer></script>
+    <script type="importmap">
+      { "imports": { "three": "./assets/vendor/three/three.module.js" } }
+    </script>
+    <script type="module" src="assets/foundation-3d.js?v=0.7.1"></script>
+  </head>
+  <body class="building-app footing-app" data-topic="concreto">
+    <noscript
+      ><div class="js-notice" role="alert">
+        <strong>Activa JavaScript para utilizar Espectra.</strong>
+      </div></noscript
+    >
+    <a class="skip" href="#zapata">Ir al diseño de la zapata</a>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Espectra, inicio">
+        <svg viewBox="0 0 34 34" aria-hidden="true"><path d="M3 25h5l5-18 6 21 5-13 3 10h5" /></svg>
+        <span>espectra<span class="brand-dot">.</span></span>
+      </a>
+      <span class="top-caption">INGENIERÍA ESTRUCTURAL <span>/</span> COLOMBIA</span>
+      <div class="top-actions">
+        <span class="version-badge">v0.7.1</span>
+        <button type="button" id="theme-toggle" class="theme-toggle" hidden>
+          <span id="theme-label">Modo oscuro</span>
+        </button>
+        <a
+          class="code-link"
+          href="https://github.com/Yojemr/Espectra-NSR10"
+          target="_blank"
+          rel="noopener noreferrer"
+          >GitHub ↗</a
+        >
+      </div>
+    </header>
+    <nav class="module-nav" aria-label="Módulos">
+      <a href="./">Inicio</a>
+      <a href="espectros.html" data-topic="sismo" data-module-menu="sismo">A · Sismo</a>
+      <a href="cargas.html" data-topic="cargas" data-module-menu="cargas">B · Cargas</a>
+      <a
+        href="estructura.html"
+        data-topic="concreto"
+        data-module-menu="concreto"
+        aria-current="page"
+        >C · Concreto</a
+      >
+      <a href="index.html#indice-nsr">Índice NSR-10</a>
+      <a href="ayuda.html">Ayuda</a>
+    </nav>
+    <main class="footing-main" id="zapata">
+      <section class="building-intro">
+        <div>
+          <p class="eyebrow">C.15 · H.4</p>
+          <h1>Zapatas aisladas</h1>
+          <p>
+            Presiones de contacto y diseño de una zapata rectangular con columna interior centrada.
+          </p>
+          <div class="footing-actions"><a href="pilas.html">Pilas con campana →</a></div>
+        </div>
+      </section>
+      <form id="footing-form">
+        <section class="panel">
+          <h2>Geometría, materiales y suelo</h2>
+          <div class="footing-inputs" id="footing-inputs"></div>
+          <p class="reading-guide">
+            B es la dimensión en X y L en Y. La parrilla X es la capa inferior. Los datos del suelo
+            corresponden al nivel de desplante. Para presión admisible neta, indica también la
+            presión vertical inicial que el estudio usa para convertir la presión de contacto.
+          </p>
+        </section>
+        <section class="panel">
+          <h2>Casos de carga</h2>
+          <div class="footing-actions">
+            <button type="button" id="footing-example">Cargar ejemplo de clase</button>
+            <label
+              >Columna del proyecto
+              <select id="footing-support" disabled></select
+            ></label>
+            <button type="button" id="footing-import" disabled>Traer casos gravitacionales</button>
+          </div>
+          <p id="footing-import-status" class="reading-guide" role="status"></p>
+          <p class="reading-guide">
+            Ingresa P positiva en compresión. Mx positivo aumenta la presión hacia +Y y My positivo
+            hacia +X. P, Mx y My deben pertenecer al mismo caso y estar referidos al plano de la
+            base. El factor D adicional multiplica el peso de la zapata y la carga uniforme encima.
+          </p>
+          <div id="footing-cases" class="footing-cases"></div>
+          <div class="footing-actions">
+            <button type="button" id="footing-add">Agregar caso</button>
+            <button type="button" id="footing-square">Tantear base cuadrada</button>
+            <button type="submit">Calcular zapata</button>
+          </div>
+          <p id="footing-status" role="status" class="footing-notice"></p>
+          <p class="reading-guide">
+            El tanteo ajusta B y L a un mismo lado con contacto completo y presión admisible en
+            servicio, redondeado hacia arriba al centímetro. El espesor y la parrilla se comprueban
+            con los datos ingresados.
+          </p>
+        </section>
+      </form>
+      <div id="footing-results" hidden>
+        <section class="panel">
+          <h2>Presión y contacto</h2>
+          <div class="footing-actions">
+            <label
+              >Mostrar en planta
+              <select id="footing-diagram-case"></select
+            ></label>
+          </div>
+          <div class="footing-diagrams">
+            <figure>
+              <svg
+                id="footing-plan"
+                viewBox="35 12 390 316"
+                role="img"
+                aria-label="Planta de la zapata y área de contacto"
+              ></svg>
+              <figcaption>Área en contacto, ejes y perímetro de punzonamiento.</figcaption>
+            </figure>
+            <div>
+              <h3 id="footing-case-title"></h3>
+              <p id="footing-case-detail"></p>
+              <dl class="footing-facts" id="footing-facts"></dl>
+            </div>
+          </div>
+          <div class="table-scroll" role="region" aria-label="Presiones por caso" tabindex="0">
+            <table id="footing-pressure">
+              <thead>
+                <tr>
+                  <th>Caso</th>
+                  <th>q (−X, −Y) (kPa)</th>
+                  <th>q (+X, −Y) (kPa)</th>
+                  <th>q (+X, +Y) (kPa)</th>
+                  <th>q (−X, +Y) (kPa)</th>
+                  <th>q mín. lineal (kPa)</th>
+                  <th>q máx. de contacto (kPa)</th>
+                  <th>Índice del núcleo</th>
+                  <th>Área en contacto</th>
+                  <th>Verificación de servicio</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="reading-guide">
+            Las presiones de esquina son brutas. Un índice del núcleo ≤ 1 corresponde a contacto
+            completo en el modelo lineal.
+          </p>
+        </section>
+        <section class="panel" data-foundation-view>
+          <h2>Modelo 3D</h2>
+          <div class="footing-actions">
+            <button type="button" data-view-open>Abrir modelo 3D</button>
+            <label
+              >Vista
+              <select disabled>
+                <option value="transparent">Parrilla y concreto</option>
+                <option value="solid">Exterior</option>
+              </select>
+            </label>
+            <button type="button" data-view-reset disabled>Encuadrar</button>
+          </div>
+          <p class="reading-guide" data-view-status role="status"></p>
+          <div class="foundation-canvas" hidden></div>
+          <p class="reading-guide" data-view-caption></p>
+        </section>
+        <section class="panel">
+          <h2>Resistencia y refuerzo</h2>
+          <p id="footing-governing"></p>
+          <p class="reading-guide">
+            Flexión en la cara de columna, cortante a d de la cara y punzonamiento en el perímetro a
+            d/2. Las demandas integran las presiones del caso mayorado sobre cada área de corte. La
+            revisión de aplastamiento en la zapata usa A₁ y el área confinante A₂ de C.10.14.
+          </p>
+          <div
+            class="table-scroll"
+            role="region"
+            aria-label="Revisiones por combinación mayorada"
+            tabindex="0"
+          >
+            <table id="footing-strength">
+              <thead>
+                <tr>
+                  <th>Caso</th>
+                  <th>Comprobación</th>
+                  <th>Demanda</th>
+                  <th>Capacidad</th>
+                  <th>Resultado</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div id="footing-detail" hidden>
+            <h3>Detalle del caso mayorado seleccionado</h3>
+            <p id="footing-punch-detail" class="reading-guide"></p>
+            <p id="footing-bearing-detail" class="reading-guide"></p>
+            <div
+              class="table-scroll"
+              role="region"
+              aria-label="Presión por franja de cortante"
+              tabindex="0"
+            >
+              <table id="footing-strips">
+                <thead>
+                  <tr>
+                    <th>Corte</th>
+                    <th>Área (m²)</th>
+                    <th>Presiones en vértices (kPa)</th>
+                    <th>Promedio integrado (kPa)</th>
+                    <th>Reacción neta (kN)</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <p class="reading-guide">
+              En los cortes situados a d de la cara, se descuenta la carga uniforme del caso. Si hay
+              contacto parcial, el promedio proviene de la integración de la zona comprimida y del
+              peso distribuido sobre toda la franja.
+            </p>
+          </div>
+          <h3>Parrilla inferior</h3>
+          <div
+            class="table-scroll"
+            role="region"
+            aria-label="Detalle de la parrilla inferior"
+            tabindex="0"
+          >
+            <table id="footing-rebar">
+              <thead>
+                <tr>
+                  <th>Dirección</th>
+                  <th>d (mm)</th>
+                  <th>Barras</th>
+                  <th>Separación (mm)</th>
+                  <th>Aₛ dispuesto (mm²)</th>
+                  <th>ℓ disponible / ℓd (mm)</th>
+                  <th>Resultado</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="reading-guide" id="footing-hook" hidden></p>
+          <p class="reading-guide">
+            Concreto de peso normal y acero de 420 MPa sin epóxico. Los ganchos se verifican desde
+            la sección crítica hasta el extremo exterior del doblez. El modelo cubre la parrilla
+            inferior y el perímetro interior de cuatro lados. Asentamientos, deslizamiento,
+            pasadores de columna y transferencia de momento por flexión se verifican con los datos
+            geotécnicos y el detalle de la unión.
+          </p>
+        </section>
+      </div>
+      <p class="reading-guide footing-references">
+        <a
+          href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=299"
+          >NSR-10 · C.15 Cimentaciones</a
+        >
+        <a
+          href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/8titulo-h-nsr-100.pdf#page=19"
+          >NSR-10 · H.4 Cimentaciones</a
+        >
+        <a href="https://www.minvivienda.gov.co/normativa/decreto-0945-2017"
+          >Decreto 945 de 2017 · C.12.5.2</a
+        >
+      </p>
+    </main>
+    <footer class="site-footer building-footer">
+      <a class="footer-brand" href="./">espectra.</a>
+      <span class="site-credit"
+        ><a href="https://github.com/Yojemr">Juan Esteban Maya Rodriguez</a>
+        <span aria-hidden="true">·</span> <span class="site-version">v0.7.1</span></span
+      >
+      <a href="https://github.com/Yojemr/Espectra-NSR10" target="_blank" rel="noopener noreferrer"
+        >Repositorio</a
+      >
+    </footer>
+  </body>
+</html>

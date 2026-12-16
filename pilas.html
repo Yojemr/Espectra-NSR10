@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Predimensionamiento de pilas con campana y comprobaciones del fuste según NSR-10."
+    />
+    <title>Pilas con campana · Espectra NSR-10</title>
+    <script src="assets/theme.js?v=0.7.1"></script>
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/style.css?v=0.7.1" />
+    <link rel="stylesheet" href="assets/structure.css?v=0.7.1" />
+    <link rel="stylesheet" href="assets/portal.css?v=0.7.1" />
+    <link rel="stylesheet" href="assets/footing.css?v=0.7.1" />
+    <script src="assets/navigation.js?v=0.7.1" defer></script>
+    <script src="data/municipios.js" defer></script>
+    <script src="assets/project.js?v=0.7.1" defer></script>
+    <script src="assets/belled-pier.js?v=0.7.1" defer></script>
+    <script src="assets/belled-pier-ui.js?v=0.7.1" defer></script>
+    <script type="importmap">
+      { "imports": { "three": "./assets/vendor/three/three.module.js" } }
+    </script>
+    <script type="module" src="assets/foundation-3d.js?v=0.7.1"></script>
+  </head>
+  <body class="building-app footing-app" data-topic="concreto">
+    <noscript
+      ><div class="js-notice" role="alert">
+        <strong>Activa JavaScript para utilizar Espectra.</strong>
+      </div></noscript
+    >
+    <a class="skip" href="#pila">Ir al cálculo de la pila</a>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Espectra, inicio">
+        <svg viewBox="0 0 34 34" aria-hidden="true"><path d="M3 25h5l5-18 6 21 5-13 3 10h5" /></svg>
+        <span>espectra<span class="brand-dot">.</span></span>
+      </a>
+      <span class="top-caption">INGENIERÍA ESTRUCTURAL <span>/</span> COLOMBIA</span>
+      <div class="top-actions">
+        <span class="version-badge">v0.7.1</span>
+        <button type="button" id="theme-toggle" class="theme-toggle" hidden>
+          <span id="theme-label">Modo oscuro</span>
+        </button>
+        <a
+          class="code-link"
+          href="https://github.com/Yojemr/Espectra-NSR10"
+          target="_blank"
+          rel="noopener noreferrer"
+          >GitHub ↗</a
+        >
+      </div>
+    </header>
+    <nav class="module-nav" aria-label="Módulos">
+      <a href="./">Inicio</a>
+      <a href="espectros.html" data-topic="sismo" data-module-menu="sismo">A · Sismo</a>
+      <a href="cargas.html" data-topic="cargas" data-module-menu="cargas">B · Cargas</a>
+      <a
+        href="estructura.html"
+        data-topic="concreto"
+        data-module-menu="concreto"
+        aria-current="page"
+        >C · Concreto</a
+      >
+      <a href="index.html#indice-nsr">Índice NSR-10</a>
+      <a href="ayuda.html">Ayuda</a>
+    </nav>
+    <main class="footing-main" id="pila">
+      <section class="building-intro">
+        <div>
+          <p class="eyebrow">C.15.11 · H.4.4</p>
+          <h1>Pilas con campana</h1>
+          <p>
+            Predimensionamiento a compresión centrada por punta y comprobaciones básicas del fuste
+            vaciado en sitio.
+          </p>
+          <div class="footing-actions"><a href="zapatas.html">← Zapatas aisladas</a></div>
+        </div>
+      </section>
+      <form id="pier-form">
+        <section class="panel">
+          <h2>Punta y geometría</h2>
+          <div class="footing-actions">
+            <button type="button" id="pier-example">Cargar ejemplo académico N7</button>
+          </div>
+          <p id="pier-origin" class="reading-guide" hidden>
+            El ejemplo usa Pₛ de N7 y 200 kPa como sensibilidad académica. La longitud del fuste y
+            los parámetros del estrato profundo se definen en el estudio geotécnico.
+          </p>
+          <div id="pier-geometry" class="footing-inputs"></div>
+          <p class="reading-guide">
+            El ajuste axial suma las acciones adicionales que correspondan a la base de presiones
+            del estudio. Sin fricción lateral acreditada. Una pared sin espesor ingresado representa
+            el modelo macizo.
+          </p>
+          <p class="reading-guide">
+            Ω, la pendiente y la altura <em>H</em> reproducen el criterio docente. La pendiente se
+            mide desde la horizontal. Si H supera la suma de la base y el tramo inclinado, la
+            diferencia se agrega a la altura del tramo inferior.
+          </p>
+        </section>
+        <section class="panel">
+          <h2>Compresión y refuerzo del fuste</h2>
+          <div id="pier-shaft" class="footing-inputs"></div>
+          <p class="reading-guide">
+            D, L y |E| son componentes concurrentes de compresión evaluadas en la sección del fuste,
+            con el peso propio que corresponda. Completa ambos valores gravitacionales para evaluar
+            C.15-2 y C.15-3. Agrega |E| para C.15-4 y C.15-5.
+          </p>
+          <div class="footing-actions"><button type="submit">Calcular pila</button></div>
+          <p class="footing-notice" id="pier-status" role="status"></p>
+        </section>
+      </form>
+      <div id="pier-results" hidden>
+        <section class="panel">
+          <h2>Punta de la campana</h2>
+          <div class="footing-diagrams">
+            <div>
+              <h3>Presión y diámetro</h3>
+              <dl class="footing-facts" id="pier-tip"></dl>
+              <p class="reading-guide">
+                El diámetro teórico se obtiene con D = √(4ΩP / πq<sub>adm</sub>). La verificación
+                compara ΩP/A con q<sub>adm</sub> de punta. Ω es un factor del ejercicio,
+                independiente de los factores geotécnicos de H.4.
+              </p>
+            </div>
+            <div>
+              <h3>Perfil geométrico</h3>
+              <dl class="footing-facts" id="pier-shape"></dl>
+            </div>
+          </div>
+          <h3>Sensibilidad a la presión admisible</h3>
+          <div
+            class="table-scroll"
+            role="region"
+            aria-label="Sensibilidad a la presión admisible"
+            tabindex="0"
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th>q admisible de punta (kPa)</th>
+                  <th>Diámetro teórico (m)</th>
+                </tr>
+              </thead>
+              <tbody id="pier-sensitivity"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Fuste de concreto</h2>
+          <div
+            class="table-scroll"
+            role="region"
+            aria-label="Comprobaciones de compresión"
+            tabindex="0"
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th>NSR-10</th>
+                  <th>Demanda (kN)</th>
+                  <th>Límite (kN)</th>
+                  <th>Resultado</th>
+                </tr>
+              </thead>
+              <tbody id="pier-checks"></tbody>
+            </table>
+          </div>
+          <h3>Armadura mínima de referencia</h3>
+          <dl class="footing-facts" id="pier-steel"></dl>
+          <p class="reading-guide">
+            C.15.11-1 establece los mínimos para pilotes y cajones vaciados en sitio. El número de
+            barras se obtiene por cuantía y área de la barra. La disposición, el anclaje, la
+            resistencia axial–flexión y el confinamiento se determinan con las solicitaciones, la
+            geometría y las condiciones de soporte de la pila.
+          </p>
+        </section>
+        <section class="panel" data-foundation-view>
+          <h2>Modelo 3D</h2>
+          <div class="footing-actions">
+            <button type="button" data-view-open>Abrir modelo 3D</button>
+            <label
+              >Vista
+              <select disabled>
+                <option value="cut">Corte radial</option>
+                <option value="solid">Exterior</option>
+              </select>
+            </label>
+            <button type="button" data-view-reset disabled>Encuadrar</button>
+          </div>
+          <p class="reading-guide" data-view-status role="status"></p>
+          <div class="foundation-canvas" hidden></div>
+          <p class="reading-guide" data-view-caption></p>
+        </section>
+        <section class="panel">
+          <h2>Alcance del cálculo</h2>
+          <p class="reading-guide">
+            El estado de punta corresponde a compresión centrada. El diseño integral incluye la
+            capacidad por fricción, el asentamiento, el levantamiento, la respuesta lateral, el
+            detalle del dado y la resistencia local de la campana. La excavación de la campana
+            depende de la estabilidad y del agua en el estrato de fundación.
+          </p>
+        </section>
+      </div>
+      <p class="reading-guide footing-references">
+        <a
+          href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/3titulo-c-nsr-100.pdf#page=306"
+          >NSR-10 · C.15.11 Pilotes y cajones</a
+        >
+        <a
+          href="https://www.idrd.gov.co/sites/default/files/documentos/Construcciones/8titulo-h-nsr-100.pdf#page=20"
+          >NSR-10 · H.4.4 Cimentaciones con pilotes</a
+        >
+      </p>
+    </main>
+    <footer class="site-footer building-footer">
+      <a class="footer-brand" href="./">espectra.</a>
+      <span class="site-credit"
+        ><a href="https://github.com/Yojemr">Juan Esteban Maya Rodriguez</a>
+        <span aria-hidden="true">·</span> <span class="site-version">v0.7.1</span></span
+      >
+      <a href="https://github.com/Yojemr/Espectra-NSR10" target="_blank" rel="noopener noreferrer"
+        >Repositorio</a
+      >
+    </footer>
+  </body>
+</html>

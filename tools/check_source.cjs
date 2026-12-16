@@ -11,6 +11,8 @@ for (const page of [
   'cargas.html',
   'estructura.html',
   'ayuda.html',
+  'zapatas.html',
+  'pilas.html',
 ]) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
